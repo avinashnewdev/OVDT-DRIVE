@@ -15,6 +15,7 @@ let activeChatEntity = null;
 let localBridge = null;
 let driveProcess = null;
 let mountedDrivePoint = null;
+let uploadInProgress = false;
 const pendingAuthPrompts = new Map();
 
 function createWindow() {
@@ -160,6 +161,7 @@ app.whenReady().then(async () => {
   ipcMain.handle("telegram:disconnect", async event => {
     assertMainWindow(event);
     if (driveProcess && driveProcess.exitCode === null) throw new Error("Unmount the Windows drive before disconnecting Telegram.");
+    if (uploadInProgress) throw new Error("Wait for the current Telegram upload to finish before disconnecting.");
     if (localBridge) {
       await localBridge.close();
       localBridge = null;
@@ -197,6 +199,7 @@ app.whenReady().then(async () => {
     assertMainWindow(event);
     if (!telegramClient) throw new Error("Connect Telegram first.");
     if (driveProcess && driveProcess.exitCode === null) throw new Error("Unmount the Windows drive before switching Telegram storage chats.");
+    if (uploadInProgress) throw new Error("Wait for the current Telegram upload to finish before switching chats.");
     const entity = telegramDialogs.get(String(chatKey));
     if (!entity) throw new Error("That Telegram chat is no longer available. Refresh the chat list.");
     if (localBridge) {
@@ -232,35 +235,41 @@ app.whenReady().then(async () => {
 
   ipcMain.handle("telegram:upload-files", async event => {
     assertMainWindow(event);
-    if (!telegramClient || !activeChatEntity) throw new Error("Connect Telegram and select a storage chat first.");
-    const selection = await dialog.showOpenDialog(mainWindow, {
-      title: "Choose files to upload to Telegram",
-      properties: ["openFile", "multiSelections"]
-    });
-    if (selection.canceled || !selection.filePaths.length) return { cancelled: true, entries: [] };
-    const totalFiles = selection.filePaths.length;
-    for (let index = 0; index < totalFiles; index++) {
-      const filePath = selection.filePaths[index];
-      const fileName = path.basename(filePath);
-      await telegramClient.sendFile(activeChatEntity, {
-        file: filePath,
-        forceDocument: true,
-        workers: 2,
-        progressCallback: (transferred, total) => {
-          if (mainWindow && !mainWindow.isDestroyed()) {
-            mainWindow.webContents.send("ovdt:telegram-upload-progress", {
-              fileName,
-              fileIndex: index + 1,
-              totalFiles,
-              transferred: String(transferred),
-              total: String(total)
-            });
-          }
-        }
+    if (!telegramClient || !activeChatEntity || !activeTelegramProvider) throw new Error("Connect Telegram and select a storage chat first.");
+    if (uploadInProgress) throw new Error("A Telegram upload is already in progress.");
+    uploadInProgress = true;
+    try {
+      const selection = await dialog.showOpenDialog(mainWindow, {
+        title: "Choose files to upload to Telegram",
+        properties: ["openFile", "multiSelections"]
       });
+      if (selection.canceled || !selection.filePaths.length) return { cancelled: true, entries: [] };
+      const totalFiles = selection.filePaths.length;
+      for (let index = 0; index < totalFiles; index++) {
+        const filePath = selection.filePaths[index];
+        const fileName = path.basename(filePath);
+        await telegramClient.sendFile(activeChatEntity, {
+          file: filePath,
+          forceDocument: true,
+          workers: 2,
+          progressCallback: (transferred, total) => {
+            if (mainWindow && !mainWindow.isDestroyed()) {
+              mainWindow.webContents.send("ovdt:telegram-upload-progress", {
+                fileName,
+                fileIndex: index + 1,
+                totalFiles,
+                transferred: String(transferred),
+                total: String(total)
+              });
+            }
+          }
+        });
+      }
+      const entries = await activeTelegramProvider.list();
+      return { cancelled: false, entries };
+    } finally {
+      uploadInProgress = false;
     }
-    const entries = await activeTelegramProvider.list();
-    return { cancelled: false, entries };
   });
 
   ipcMain.handle("telegram:read-range", async (event, request) => {
