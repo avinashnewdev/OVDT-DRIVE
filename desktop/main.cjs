@@ -188,11 +188,11 @@ app.whenReady().then(async () => {
       chat: entity,
       chatKey: selectedChatKey,
       maxMessages: 5000,
-      requestSize: 256 * 1024
+      requestSize: 512 * 1024
     });
     activeRangeCache = new RangeCache(activeTelegramProvider, {
       maxBytes: 64 * 1024 * 1024,
-      chunkBytes: 256 * 1024
+      chunkBytes: 512 * 1024
     });
     const entries = await activeTelegramProvider.list();
     if (localBridge) {
