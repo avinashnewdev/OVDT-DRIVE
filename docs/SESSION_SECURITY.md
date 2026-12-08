@@ -14,4 +14,4 @@ A teleproto session string is a long-lived account credential. Anyone who obtain
 
 ## Current implementation status
 
-src/security/encrypted-session-store.js implements an injected safeStorage adapter and atomic encrypted file writes. Unit tests use a fake encryption adapter; those tests prove the store contract only. They do not prove Windows DPAPI behavior. The Electron main-process integration and Windows-specific verification remain release gates.
+src/security/encrypted-session-store.js implements an injected safeStorage adapter and atomic encrypted file writes. The Electron main process now uses Electron safeStorage and keeps Telegram authentication in the main process. Unit tests use a fake encryption adapter; those tests prove the store contract only. They do not prove Windows DPAPI behavior. Real-account sign-in and Windows-specific verification remain release gates.
