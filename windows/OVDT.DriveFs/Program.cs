@@ -110,8 +110,9 @@ internal sealed class OvdTFileSystem : IDokanOperations
             return mode == FileMode.Open || mode == FileMode.OpenOrCreate ? NtStatus.Success : NtStatus.AccessDenied;
         }
         if (normalized.Contains('/') || normalized.Contains('\\')) return NtStatus.ObjectPathNotFound;
-        if (mode != FileMode.Open && mode != FileMode.OpenOrCreate) return NtStatus.AccessDenied;
         if (!TryGetEntry(normalized, out var entry)) return NtStatus.ObjectNameNotFound;
+        if (mode == FileMode.OpenOrCreate || mode == FileMode.CreateNew) return DokanResult.AlreadyExists;
+        if (mode != FileMode.Open) return NtStatus.AccessDenied;
         info.IsDirectory = false;
         info.Context = entry;
         return NtStatus.Success;
