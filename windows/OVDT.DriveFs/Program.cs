@@ -133,7 +133,7 @@ internal sealed class OvdTFileSystem : IDokanOperations
     public NtStatus ReadFile(string fileName, byte[] buffer, out int bytesRead, long offset, IDokanFileInfo info)
     {
         bytesRead = 0;
-        if (offset < 0 || info.IsDirectory) return info.IsDirectory ? NtStatus.FileIsADirectory : NtStatus.InvalidParameter;
+        if (offset < 0 || info.IsDirectory) return info.IsDirectory ? NtStatus.AccessDenied : NtStatus.InvalidParameter;
         try
         {
             var entry = info.Context as RemoteEntry;
