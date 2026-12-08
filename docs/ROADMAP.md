@@ -16,6 +16,11 @@
 - [ ] Verify Electron safeStorage behavior on Windows 11
 
 ## Phase 1 — Provider-neutral core
+- [x] Add C# ICloudStorageProvider and CloudFile contracts
+- [x] Add bounded memory-only LRU cache and seekable CloudFileStream
+- [x] Add offline range-streaming regression sandbox for range correctness and LRU eviction
+- [x] Integrate the C# core into the Dokan filesystem adapter
+- [ ] Add a real Telegram provider directly in .NET (current provider is the authenticated Node bridge)
 - [x] Define provider interface and byte-range contract
 - [x] Implement bounded in-memory LRU range cache
 - [x] Add authenticated loopback HTTP range bridge with bearer token and request-size limits
