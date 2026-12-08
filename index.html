@@ -94,7 +94,7 @@ function render(){
       const result=await window.ovdtDrive.downloadTelegramFile(button.dataset.downloadId);
       if(!result.cancelled)say('Saved '+result.fileName+' to your selected location.');
       document.querySelector('#page-drive .subtitle').textContent='All your files, in one simple space.';
-    }catch(error){say(error.message||'Could not download this Telegram file.');}
+    }catch(error){document.querySelector('#page-drive .subtitle').textContent='All your files, in one simple space.';say(error.message||'Could not download this Telegram file.');}
     finally{button.disabled=false;}
   }));
   rows.querySelectorAll('[data-delete-id]').forEach(button=>button.addEventListener('click',async()=>{
