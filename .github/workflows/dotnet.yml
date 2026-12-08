@@ -1,0 +1,27 @@
+name: .NET Core
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'src/**'
+      - '.github/workflows/dotnet.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'src/**'
+      - '.github/workflows/dotnet.yml'
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build core
+        run: dotnet build src/OVDT.Core/OVDT.Core.csproj --configuration Release
+      - name: Run range-streaming sandbox
+        run: dotnet run --project src/OVDT.Sandbox/OVDT.Sandbox.csproj --configuration Release
