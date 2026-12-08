@@ -29,7 +29,7 @@ table{width:100%;border-collapse:collapse;text-align:left}th{font-size:9px;color
 <button class="active" data-page="drive"><span class="ico">⌂</span>My Drive</button><button data-page="recent"><span class="ico">◷</span>Recent</button><button data-page="shared"><span class="ico">♧</span>Shared</button><button data-page="starred"><span class="ico">☆</span>Starred</button><button data-page="trash"><span class="ico">▤</span>Trash</button><button data-page="settings"><span class="ico">⚙</span>Settings</button>
 </nav><div class="side-bottom"><div class="plan"><strong>Cloud connection</strong><p>Connect your Telegram account to access your cloud files here.</p><button id="connectBtn">Connect Telegram</button></div><div class="profile"><div class="avatar">OD</div><div><b>Local workspace</b><small>Not connected</small></div></div></div></aside>
 <main><div class="top"><div class="crumb">Workspace <span style="padding:0 7px">/</span><b id="crumbName">My Drive</b></div><div class="top-right"><div class="search"><span>⌕</span><input id="search" placeholder="Search files and folders..."></div><button class="round-btn" id="helpBtn" title="About">?</button><div class="status"><i class="dot"></i> Demo mode</div></div></div>
-<section class="page active" id="page-drive"><div class="heading"><div><h1>My Drive</h1><div class="subtitle">All your files, in one simple space.</div></div><div class="actions"><button class="btn" id="newFolder">＋ New folder</button><button class="btn primary" id="uploadBtn">↑ Upload files</button><input type="file" id="fileInput" multiple></div></div>
+<section class="page active" id="page-drive"><div class="heading"><div><h1>My Drive</h1><div class="subtitle">All your files, in one simple space.</div></div><div class="actions"><button class="btn" id="newFolder">＋ New folder</button><button class="btn" id="mountBtn">Mount Drive</button><button class="btn primary" id="uploadBtn">↑ Upload files</button><input type="file" id="fileInput" multiple></div></div>
 <div class="stats"><div class="card storage"><div class="card-top"><span>STORAGE OVERVIEW</span><span>◉</span></div><div class="big">Connect to see storage</div><div class="muted">Your Telegram storage usage will appear here after setup.</div><div class="bar"><i style="width:0"></i></div><div class="muted">No account connected</div></div><div class="card"><div class="card-top"><span>FILES IN VIEW</span><span class="stat-icon">▧</span></div><div class="stat-num" id="fileCount">6</div><div class="stat-foot">Sample items in this preview</div></div><div class="card"><div class="card-top"><span>LOCAL CACHE</span><span class="stat-icon">◫</span></div><div class="stat-num">0 MB</div><div class="stat-foot">No cloud files cached</div></div></div>
 <div class="content-grid"><div class="section-card"><div class="section-head"><h2>Files & folders</h2><a id="sortBtn">Name ↑</a></div><div class="tabs"><button class="active" data-filter="all">All files</button><button data-filter="folders">Folders</button><button data-filter="media">Media</button><button data-filter="documents">Documents</button></div><table><thead><tr><th>NAME</th><th>TYPE</th><th>SIZE</th><th>MODIFIED</th></tr></thead><tbody id="fileRows"></tbody></table></div>
 <div class="quick-panel"><div class="section-card"><div class="section-head"><h2>Quick access</h2><a id="clearSearch">Clear</a></div><div class="quick"><div class="quick-item"><div class="fileicon folder">📁</div><div><b>Personal</b><small>Folder · Sample</small></div></div><div class="quick-item"><div class="fileicon video">▶</div><div><b>Videos</b><small>Folder · Sample</small></div></div><div class="quick-item"><div class="fileicon audio">♫</div><div><b>Music</b><small>Folder · Sample</small></div></div></div><div class="notice"><b>Preview workspace</b><br>Files shown here are sample data. Connect the provider in a future build to browse real Telegram files.</div></div>
@@ -172,6 +172,31 @@ document.getElementById('connectBtn').onclick=async()=>{
     else showTelegramCredentials();
   }catch(error){say(error.message||'Could not connect to Telegram.');}
 };
+
+window.ovdtDrive?.onDriveStatus?.(status=>{
+  const button=document.getElementById('mountBtn');
+  if(status.mounted){
+    button.textContent='Unmount '+status.mountPoint.replace('\\\\','');
+    button.dataset.mounted='true';
+    say('OVDT-DRIVE mounted at '+status.mountPoint);
+  }else{
+    button.textContent='Mount Drive';button.dataset.mounted='false';
+    if(status.exitCode!==undefined&&status.exitCode!==0)say('Drive engine stopped. Check that Dokany is installed.');
+  }
+});
+window.ovdtDrive?.onDriveError?.(error=>say(error.message||'Drive mount error.'));
+document.getElementById('mountBtn').onclick=async()=>{
+  if(!window.ovdtDrive){say('Drive mounting is available in the Windows desktop app only.');return;}
+  try{
+    const status=await window.ovdtDrive.getDriveStatus();
+    if(status.mounted){await window.ovdtDrive.unmountDrive();say('Unmounting '+status.mountPoint+'...');return;}
+    const letter=window.prompt('Choose an unused drive letter (D to Z).','Z');
+    if(!letter)return;
+    const result=await window.ovdtDrive.mountDrive(letter);
+    say('Starting virtual drive at '+result.mountPoint+'...');
+  }catch(error){say(error.message||'Could not mount drive. Install Dokany and build the drive engine first.');}
+};
+
 window.ovdtDrive?.onUploadProgress?.(progress=>{
   const total=Number(progress.total),transferred=Number(progress.transferred);
   const percent=total>0?Math.min(100,Math.floor(transferred/total*100)):0;
