@@ -156,6 +156,27 @@ app.whenReady().then(async () => {
   });
 
 
+
+  ipcMain.handle("telegram:disconnect", async event => {
+    assertMainWindow(event);
+    if (driveProcess && driveProcess.exitCode === null) throw new Error("Unmount the Windows drive before disconnecting Telegram.");
+    if (localBridge) {
+      await localBridge.close();
+      localBridge = null;
+    }
+    if (telegramClient) {
+      await telegramClient.disconnect();
+      telegramClient = null;
+    }
+    activeTelegramProvider = null;
+    activeRangeCache = null;
+    activeChatEntity = null;
+    selectedChatKey = null;
+    telegramDialogs.clear();
+    await sessionStore.clear();
+    return { disconnected: true };
+  });
+
   ipcMain.handle("telegram:list-dialogs", async event => {
     assertMainWindow(event);
     if (!telegramClient) throw new Error("Connect Telegram first.");
