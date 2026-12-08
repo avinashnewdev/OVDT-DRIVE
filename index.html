@@ -87,7 +87,7 @@ function render(){
   let q=document.getElementById('search').value.toLowerCase();
   let data=files.filter(f=>(f.name.toLowerCase().includes(q))&&(filter==='all'||(filter==='folders'?f.kind==='folder':filter==='media'?f.kind==='media':f.kind==='document')));
   data.sort((a,b)=>ascending?a.name.localeCompare(b.name):b.name.localeCompare(a.name));
-  rows.innerHTML=data.length?data.map(f=>'<tr><td><div class="filecell"><div class="fileicon '+(f.kind==='folder'?'folder':f.kind==='media'?'video':'')+'">'+f.icon+'</div>'+esc(f.name)+'</div></td><td>'+f.type+'</td><td>'+f.size+'</td><td>'+f.modified+'</td><td>'+(window.ovdtDrive&&f.id&&f.canDelete?'<button class="row-action" data-delete-id="'+esc(f.id)+'">Delete</button>':'—')+'</td></tr>').join(''):'<tr><td colspan="5"><div class="empty">No matching items found.</div></td></tr>';
+  rows.innerHTML=data.length?data.map(f=>'<tr><td><div class="filecell"><div class="fileicon '+(f.kind==='folder'?'folder':f.kind==='media'?'video':'')+'">'+f.icon+'</div>'+esc(f.name)+'</div></td><td>'+esc(String(f.type??''))+'</td><td>'+esc(String(f.size??''))+'</td><td>'+esc(String(f.modified??''))+'</td><td>'+(window.ovdtDrive&&f.id&&f.canDelete?'<button class="row-action" data-delete-id="'+esc(f.id)+'">Delete</button>':'—')+'</td></tr>').join(''):'<tr><td colspan="5"><div class="empty">No matching items found.</div></td></tr>';
   rows.querySelectorAll('[data-delete-id]').forEach(button=>button.addEventListener('click',async()=>{
     if(!window.confirm('Delete this file from the selected Telegram chat for everyone? This cannot be undone.'))return;
     button.disabled=true;
@@ -187,7 +187,7 @@ function updateStorageStats(entries){
 }
 function mapTelegramEntries(remote){
   return remote.map(entry=>{
-    const mime=entry.mimeType||'application/octet-stream';
+    const mime=String(entry.mimeType||'application/octet-stream');
     const media=mime.startsWith('video/')||mime.startsWith('audio/');
     return {id:entry.id,canDelete:entry.canDelete===true,name:entry.name,type:mime,size:formatBytes(entry.size),modified:entry.modifiedAt?new Date(entry.modifiedAt).toLocaleDateString():'—',kind:media?'media':'document',icon:mime.startsWith('video/')?'▶':mime.startsWith('audio/')?'♫':'▤'};
   });
