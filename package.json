@@ -20,7 +20,7 @@
     "start": "electron .",
     "test": "node --test",
     "test:watch": "node --test --watch",
-    "build:win": "npm run build:drivefs && electron-builder --win",
+    "build:win": "npm run build:drivefs && electron-builder --win --publish never",
     "build:drivefs": "dotnet publish windows/OVDT.DriveFs/OVDT.DriveFs.csproj -c Release -r win-x64 -o windows/OVDT.DriveFs/publish"
   },
   "build": {
@@ -50,7 +50,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "deleteAppDataOnUninstall": false
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "${productName}-${version}-Setup-${arch}.${ext}"
     },
     "extraResources": [
       {
@@ -60,6 +61,9 @@
           "**/*"
         ]
       }
-    ]
+    ],
+    "portable": {
+      "artifactName": "${productName}-${version}-Portable-${arch}.${ext}"
+    }
   }
 }
