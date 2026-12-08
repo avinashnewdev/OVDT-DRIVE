@@ -5,10 +5,14 @@ ipcRenderer.on("ovdt:telegram-auth-prompt", (_event, payload) => {
   for (const listener of authPromptListeners) listener(payload);
 });
 const uploadProgressListeners = new Set();
+const downloadProgressListeners = new Set();
 const driveStatusListeners = new Set();
 const driveErrorListeners = new Set();
 ipcRenderer.on("ovdt:telegram-upload-progress", (_event, payload) => {
   for (const listener of uploadProgressListeners) listener(payload);
+});
+ipcRenderer.on("ovdt:telegram-download-progress", (_event, payload) => {
+  for (const listener of downloadProgressListeners) listener(payload);
 });
 ipcRenderer.on("ovdt:drive-status", (_event, payload) => {
   for (const listener of driveStatusListeners) listener(payload);
@@ -25,6 +29,7 @@ contextBridge.exposeInMainWorld("ovdtDrive", Object.freeze({
   resumeTelegram: () => ipcRenderer.invoke("telegram:resume"),
   disconnectTelegram: () => ipcRenderer.invoke("telegram:disconnect"),
   deleteTelegramFile: fileId => ipcRenderer.invoke("telegram:delete-file", fileId),
+  downloadTelegramFile: fileId => ipcRenderer.invoke("telegram:download-file", fileId),
   listTelegramDialogs: () => ipcRenderer.invoke("telegram:list-dialogs"),
   selectTelegramChat: chatId => ipcRenderer.invoke("telegram:select-chat", chatId),
   readFileRange: request => ipcRenderer.invoke("telegram:read-range", request),
@@ -46,6 +51,11 @@ contextBridge.exposeInMainWorld("ovdtDrive", Object.freeze({
     if (typeof callback !== "function") return () => {};
     uploadProgressListeners.add(callback);
     return () => uploadProgressListeners.delete(callback);
+  },
+  onDownloadProgress: callback => {
+    if (typeof callback !== "function") return () => {};
+    downloadProgressListeners.add(callback);
+    return () => downloadProgressListeners.delete(callback);
   },
   connectTelegram: credentials => ipcRenderer.invoke("telegram:connect", credentials),
   respondToAuthPrompt: response => ipcRenderer.send("telegram:auth-response", response),
