@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, safeStorage } = require("electron");
+const { app, BrowserWindow, ipcMain, safeStorage, dialog } = require("electron");
 const path = require("node:path");
 const { randomUUID } = require("node:crypto");
 
@@ -9,6 +9,7 @@ let telegramDialogs = new Map();
 let activeTelegramProvider = null;
 let activeRangeCache = null;
 let selectedChatKey = null;
+let activeChatEntity = null;
 const pendingAuthPrompts = new Map();
 
 function createWindow() {
@@ -176,6 +177,7 @@ app.whenReady().then(async () => {
       import("../src/core/range-cache.js")
     ]);
     selectedChatKey = String(chatKey);
+    activeChatEntity = entity;
     activeTelegramProvider = new TelegramProvider(telegramClient, {
       chat: entity,
       chatKey: selectedChatKey,
@@ -188,6 +190,40 @@ app.whenReady().then(async () => {
     });
     const entries = await activeTelegramProvider.list();
     return entries;
+  });
+
+
+  ipcMain.handle("telegram:upload-files", async event => {
+    assertMainWindow(event);
+    if (!telegramClient || !activeChatEntity) throw new Error("Connect Telegram and select a storage chat first.");
+    const selection = await dialog.showOpenDialog(mainWindow, {
+      title: "Choose files to upload to Telegram",
+      properties: ["openFile", "multiSelections"]
+    });
+    if (selection.canceled || !selection.filePaths.length) return { cancelled: true, entries: [] };
+    const totalFiles = selection.filePaths.length;
+    for (let index = 0; index < totalFiles; index++) {
+      const filePath = selection.filePaths[index];
+      const fileName = path.basename(filePath);
+      await telegramClient.sendFile(activeChatEntity, {
+        file: filePath,
+        forceDocument: true,
+        workers: 2,
+        progressCallback: (transferred, total) => {
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.webContents.send("ovdt:telegram-upload-progress", {
+              fileName,
+              fileIndex: index + 1,
+              totalFiles,
+              transferred: String(transferred),
+              total: String(total)
+            });
+          }
+        }
+      });
+    }
+    const entries = await activeTelegramProvider.list();
+    return { cancelled: false, entries };
   });
 
   ipcMain.handle("telegram:read-range", async (event, request) => {
