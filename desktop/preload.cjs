@@ -24,6 +24,7 @@ contextBridge.exposeInMainWorld("ovdtDrive", Object.freeze({
   getTelegramStatus: () => ipcRenderer.invoke("telegram:status"),
   resumeTelegram: () => ipcRenderer.invoke("telegram:resume"),
   disconnectTelegram: () => ipcRenderer.invoke("telegram:disconnect"),
+  deleteTelegramFile: fileId => ipcRenderer.invoke("telegram:delete-file", fileId),
   listTelegramDialogs: () => ipcRenderer.invoke("telegram:list-dialogs"),
   selectTelegramChat: chatId => ipcRenderer.invoke("telegram:select-chat", chatId),
   readFileRange: request => ipcRenderer.invoke("telegram:read-range", request),
