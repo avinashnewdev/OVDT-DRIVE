@@ -4,7 +4,7 @@
 - [x] Create repository
 - [x] Define goals, architecture, and initial security principles
 - [x] Add Node.js project metadata and automated test workflow
-- [x] Select Telegram MTProto client (teleproto); record WinFsp licensing gate
+- [x] Select Telegram MTProto client (teleproto) and DokanNet/Dokany filesystem stack
 
 ## Dashboard and desktop shell
 - [x] Add responsive clean dashboard based on the supplied visual reference
@@ -45,7 +45,8 @@
 - [ ] Install/test Dokany runtime on Windows 11
 
 ## Phase 4 — File management
-- [ ] Upload with progress and interrupted-transfer recovery
+- [x] Upload with progress to selected Telegram chat
+- [ ] Interrupted-transfer recovery and retry-safe uploads
 - [ ] Folder model (Telegram chat-backed virtual folders)
 - [ ] Rename and delete with explicit confirmation
 - [ ] Conflict and interrupted-transfer handling
