@@ -25,8 +25,14 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
-      webSecurity: true
+      webSecurity: true,
+      webviewTag: false,
+      devTools: !app.isPackaged
     }
+  });
+  mainWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  mainWindow.webContents.on("will-navigate", (event, url) => {
+    if (!url.startsWith("file://")) event.preventDefault();
   });
   mainWindow.loadFile(path.join(__dirname, "..", "index.html"));
   mainWindow.on("closed", () => { mainWindow = null; });
