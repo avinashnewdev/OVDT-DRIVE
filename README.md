@@ -28,7 +28,7 @@ npm start
 
 In the desktop app, choose **Connect Telegram** and enter your own API ID, API Hash, and phone number. Get API credentials from [my.telegram.org](https://my.telegram.org). Telegram login codes and 2-step verification prompts are entered in the app. Do not send credentials, OTPs, or session strings to anyone.
 
-The app lets you choose a Telegram chat/channel, list document/media messages, and upload files to that selected chat. The Dokan adapter is read-only; writes through the mounted drive are disabled. Windows compilation, packaging, and real Windows 11 mount testing are still pending. Install the official [Dokany runtime](https://github.com/dokan-dev/dokany/releases) separately before mounting.
+The app lets you choose a Telegram chat/channel, list document/media messages, and upload files to that selected chat. The Dokan adapter is read-only; writes through the mounted drive are disabled. Windows compilation, packaging, and real Windows 11 mount testing are still pending. Install the official [Dokany 2.x v2.3.1.1000 runtime](https://github.com/dokan-dev/dokany/releases/tag/v2.3.1.1000) separately before mounting. Do not install Dokany 3.x with this DokanNet 2.x adapter.
 
 To create the Windows installer and portable build locally, run:
 
@@ -52,7 +52,7 @@ Warm light-grey workspace, graphite sidebar, white rounded cards, coral accent, 
 - A virtual drive still needs some local buffering. Zero local disk usage is not a realistic promise.
 - Provider/account limits, bandwidth, and service changes apply; this is not guaranteed unlimited or permanent backup storage.
 
-See [Architecture](docs/ARCHITECTURE.md), [Technical decisions](docs/TECHNICAL_DECISIONS.md), [Session security](docs/SESSION_SECURITY.md), [Security](docs/SECURITY.md), and [Roadmap](docs/ROADMAP.md).
+See [Third-party notices](THIRD_PARTY_NOTICES.md), [Architecture](docs/ARCHITECTURE.md), [Technical decisions](docs/TECHNICAL_DECISIONS.md), [Session security](docs/SESSION_SECURITY.md), [Security](docs/SECURITY.md), and [Roadmap](docs/ROADMAP.md).
 
 ## Development roadmap
 
