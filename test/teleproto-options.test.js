@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const main = await readFile(new URL("../desktop/main.cjs", import.meta.url), "utf8");
 
-test("MP4 uploads use teleproto's supported streaming option", () => {
+test("direct TelegramClient.sendFile uses the supportsStreaming option for MP4", () => {
   assert.match(main, /supportsStreaming:\s*\/\\\.mp4\$\/i\.test\(fileName\)/);
-  assert.doesNotMatch(main, /supportsStreaming:/);
+  assert.doesNotMatch(main, /supportStreaming:/);
 });
