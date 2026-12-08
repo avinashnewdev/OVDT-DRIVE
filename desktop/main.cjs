@@ -5,6 +5,10 @@ const { randomUUID } = require("node:crypto");
 let mainWindow;
 let sessionStore;
 let telegramClient = null;
+let telegramDialogs = new Map();
+let activeTelegramProvider = null;
+let activeRangeCache = null;
+let selectedChatKey = null;
 const pendingAuthPrompts = new Map();
 
 function createWindow() {
@@ -137,6 +141,57 @@ app.whenReady().then(async () => {
       await client.disconnect().catch(() => {});
       throw new Error(error?.errorMessage || error?.message || "Telegram sign-in failed.");
     }
+  });
+
+
+  ipcMain.handle("telegram:list-dialogs", async event => {
+    assertMainWindow(event);
+    if (!telegramClient) throw new Error("Connect Telegram first.");
+    const { dialogs } = await (async () => {
+      const items = [];
+      for await (const dialog of telegramClient.iterDialogs({ limit: 200 })) items.push(dialog);
+      return { dialogs: items };
+    })();
+    telegramDialogs = new Map();
+    return dialogs.filter(dialog => dialog.entity).map(dialog => {
+      const id = String(dialog.id);
+      telegramDialogs.set(id, dialog.entity);
+      return { id, title: String(dialog.title || "Telegram chat") };
+    });
+  });
+
+  ipcMain.handle("telegram:select-chat", async (event, chatKey) => {
+    assertMainWindow(event);
+    if (!telegramClient) throw new Error("Connect Telegram first.");
+    const entity = telegramDialogs.get(String(chatKey));
+    if (!entity) throw new Error("That Telegram chat is no longer available. Refresh the chat list.");
+    const [{ TelegramProvider }, { RangeCache }] = await Promise.all([
+      import("../src/providers/telegram-provider.js"),
+      import("../src/core/range-cache.js")
+    ]);
+    selectedChatKey = String(chatKey);
+    activeTelegramProvider = new TelegramProvider(telegramClient, {
+      chat: entity,
+      chatKey: selectedChatKey,
+      maxMessages: 5000,
+      requestSize: 256 * 1024
+    });
+    activeRangeCache = new RangeCache(activeTelegramProvider, {
+      maxBytes: 64 * 1024 * 1024,
+      chunkBytes: 256 * 1024
+    });
+    const entries = await activeTelegramProvider.list();
+    return entries;
+  });
+
+  ipcMain.handle("telegram:read-range", async (event, request) => {
+    assertMainWindow(event);
+    if (!activeRangeCache) throw new Error("Select a Telegram storage chat first.");
+    const id = String(request?.id ?? "");
+    const offset = Number(request?.offset);
+    const length = Number(request?.length);
+    const bytes = await activeRangeCache.read(id, offset, length);
+    return bytes;
   });
 
   ipcMain.on("telegram:auth-response", (event, payload) => {
