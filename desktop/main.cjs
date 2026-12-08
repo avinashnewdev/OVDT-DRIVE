@@ -312,6 +312,9 @@ app.whenReady().then(async () => {
       mountedDrivePoint = null;
       if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("ovdt:drive-error", { message: error.message });
     });
+    child.stdin.on("error", error => {
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("ovdt:drive-error", { message: error.message });
+    });
     child.stderr.on("data", chunk => {
       const message = chunk.toString().trim();
       if (message && mainWindow && !mainWindow.isDestroyed()) {
@@ -325,14 +328,20 @@ app.whenReady().then(async () => {
         mainWindow.webContents.send("ovdt:drive-status", { mounted: false, mountPoint, exitCode: code, signal });
       }
     });
-    child.stdin.write(JSON.stringify({ url: localBridge.url, token: localBridge.token, mountPoint }) + "\n");
+    try {
+      child.stdin.write(JSON.stringify({ url: localBridge.url, token: localBridge.token, mountPoint }) + "\n");
+    } catch (error) {
+      child.kill();
+      throw new Error("Could not start the Dokan drive engine: " + error.message);
+    }
     return { starting: true, mountPoint };
   });
 
   ipcMain.handle("drive:unmount", event => {
     assertMainWindow(event);
     if (!driveProcess || driveProcess.exitCode !== null) return { mounted: false };
-    driveProcess.stdin.write("UNMOUNT\n");
+    try { driveProcess.stdin.write("UNMOUNT\n"); }
+    catch (error) { throw new Error("Could not send the unmount request: " + error.message); }
     return { stopping: true, mountPoint: mountedDrivePoint };
   });
 
