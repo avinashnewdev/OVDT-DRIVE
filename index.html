@@ -91,7 +91,18 @@ document.getElementById('search').addEventListener('input',render);
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));b.classList.add('active');filter=b.dataset.filter;render()}));
 document.getElementById('sortBtn').onclick=()=>{ascending=!ascending;document.getElementById('sortBtn').textContent=ascending?'Name ↑':'Name ↓';render()};
 document.getElementById('clearSearch').onclick=()=>{document.getElementById('search').value='';render()};
-document.getElementById('uploadBtn').onclick=()=>document.getElementById('fileInput').click();
+document.getElementById('uploadBtn').onclick=async()=>{
+  if(!window.ovdtDrive){document.getElementById('fileInput').click();return;}
+  try{
+    const status=await window.ovdtDrive.getTelegramStatus();
+    if(!status.connected){say('Connect Telegram and choose a storage chat before uploading.');return;}
+    const result=await window.ovdtDrive.uploadFiles();
+    if(result.cancelled)return;
+    files=mapTelegramEntries(result.entries);render();
+    document.querySelector('#page-drive .subtitle').textContent='All your files, in one simple space.';
+    say('Upload complete. '+files.length+' files are now listed.');
+  }catch(error){say(error.message||'Telegram upload failed.');}
+};
 document.getElementById('fileInput').onchange=e=>{[...e.target.files].forEach(f=>files.push({name:f.name,type:f.type||'File',size:f.size>1048576?(f.size/1048576).toFixed(1)+' MB':(f.size/1024).toFixed(0)+' KB',modified:'Just now',kind:f.type.startsWith('video/')||f.type.startsWith('audio/')?'media':'document',icon:f.type.startsWith('video/')?'▶':f.type.startsWith('audio/')?'♫':'▤'}));render();say('Added to this browser preview only — not uploaded to Telegram.');e.target.value=''};
 document.getElementById('newFolder').onclick=()=>{let n=prompt('Enter a folder name');if(n&&n.trim()){files.push({name:n.trim(),type:'Folder',size:'—',modified:'Just now',kind:'folder',icon:'📁'});render();say('Sample folder created in this preview.')}};
 
@@ -131,17 +142,20 @@ async function openTelegramChatPicker(){
     note.textContent=dialogs.length+' chats available. Select the chat where your files are stored.';
   }catch(error){select.innerHTML='<option value="">Could not load chats</option>';note.textContent=error.message||'Could not load Telegram chats.';}
 }
+function mapTelegramEntries(remote){
+  return remote.map(entry=>{
+    const mime=entry.mimeType||'application/octet-stream';
+    const media=mime.startsWith('video/')||mime.startsWith('audio/');
+    return {id:entry.id,name:entry.name,type:mime,size:formatBytes(entry.size),modified:entry.modifiedAt?new Date(entry.modifiedAt).toLocaleDateString():'—',kind:media?'media':'document',icon:mime.startsWith('video/')?'▶':mime.startsWith('audio/')?'♫':'▤'};
+  });
+}
 async function selectTelegramStorageChat(){
   const select=document.getElementById('telegramChatSelect');
   const key=select.value;if(!key){say('Select a Telegram chat first.');return;}
   const choose=document.getElementById('telegramChatChoose');choose.disabled=true;choose.textContent='Loading files...';
   try{
     const remote=await window.ovdtDrive.selectTelegramChat(key);
-    files=remote.map(entry=>{
-      const mime=entry.mimeType||'application/octet-stream';
-      const media=mime.startsWith('video/')||mime.startsWith('audio/');
-      return {id:entry.id,name:entry.name,type:mime,size:formatBytes(entry.size),modified:entry.modifiedAt?new Date(entry.modifiedAt).toLocaleDateString():'—',kind:media?'media':'document',icon:mime.startsWith('video/')?'▶':mime.startsWith('audio/')?'♫':'▤'};
-    });
+    files=mapTelegramEntries(remote);
     filter='all';document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.filter==='all'));
     document.getElementById('search').value='';render();document.getElementById('telegramChatModal').hidden=true;
     document.getElementById('crumbName').textContent='My Drive';say('Loaded '+files.length+' files from Telegram.');
@@ -158,6 +172,11 @@ document.getElementById('connectBtn').onclick=async()=>{
     else showTelegramCredentials();
   }catch(error){say(error.message||'Could not connect to Telegram.');}
 };
+window.ovdtDrive?.onUploadProgress?.(progress=>{
+  const total=Number(progress.total),transferred=Number(progress.transferred);
+  const percent=total>0?Math.min(100,Math.floor(transferred/total*100)):0;
+  document.querySelector('#page-drive .subtitle').textContent='Uploading '+progress.fileName+' · '+percent+'% ('+progress.fileIndex+'/'+progress.totalFiles+')';
+});
 window.ovdtDrive?.onAuthPrompt?.(payload=>{
   activeAuthPrompt=payload;
   telegramCredentials.hidden=true;telegramAuthPrompt.hidden=false;
