@@ -12,6 +12,7 @@
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../src/OVDT.Core/OVDT.Core.csproj" />
     <PackageReference Include="DokanNet" Version="2.3.0.3" />
   </ItemGroup>
 </Project>
