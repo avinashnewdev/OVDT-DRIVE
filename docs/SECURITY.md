@@ -19,7 +19,7 @@
 ## Required safeguards
 
 - Store secrets outside the repository and exclude them from version control.
-- Protect local session data using Windows account-bound protection (for example DPAPI) and restrictive file permissions.
+- Protect local session data using Electron safeStorage's Windows account-bound encryption (DPAPI) and restrictive file permissions. This does not protect against malware already running as the same Windows user.
 - Never log login codes, session strings, API hashes, bearer tokens, or encryption keys.
 - Bind local services to 127.0.0.1 by default and require unpredictable per-run authentication tokens.
 - The local HTTP range bridge accepts one bounded byte range per request, requires a bearer token, and refuses non-loopback connections.
@@ -28,7 +28,7 @@
 - Verify downloaded chunks and handle interrupted transfers safely.
 - Pin and review dependencies; generate a software bill of materials for releases.
 - Sign release binaries when a suitable code-signing identity is available.
-- Provide a clear sign-out action that revokes/clears local session state where supported.
+- Provide a clear local disconnect action that clears encrypted credentials/session data. Explain that this does not revoke the active Telegram session remotely; users must revoke it separately in Telegram Settings → Devices.
 
 ## Telegram privacy note
 
