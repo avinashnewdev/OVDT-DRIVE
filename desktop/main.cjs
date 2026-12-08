@@ -239,7 +239,7 @@ app.whenReady().then(async () => {
       requestSize: 512 * 1024
     });
     activeRangeCache = new RangeCache(activeTelegramProvider, {
-      maxBytes: 64 * 1024 * 1024,
+      maxBytes: 0,
       chunkBytes: 512 * 1024
     });
     const entries = await activeTelegramProvider.list();
