@@ -50,6 +50,8 @@ Warm light-grey workspace, graphite sidebar, white rounded cards, coral accent, 
 - Telegram session data and API credentials are stored through Electron safeStorage in the desktop app. If OS-backed encryption is unavailable, saving fails rather than falling back to plaintext.
 - Ordinary Telegram cloud chats are not end-to-end encrypted like Secret Chats.
 - A virtual drive still needs some local buffering. Zero local disk usage is not a realistic promise.
+- The current Windows adapter reads 512 KiB blocks and uses a 64 MiB RAM-only LRU cache. OVDT does not persist streamed file chunks to a C:/D: cache folder in this version. Windows and media applications may still maintain their own independent caches.
+- Cloud playback requires an internet connection. Full offline playback and a persistent offline cache are not implemented yet.
 - Provider/account limits, bandwidth, and service changes apply; this is not guaranteed unlimited or permanent backup storage.
 
 See [Windows build guide](docs/BUILDING.md), [Third-party notices](THIRD_PARTY_NOTICES.md), [Architecture](docs/ARCHITECTURE.md), [Technical decisions](docs/TECHNICAL_DECISIONS.md), [Session security](docs/SESSION_SECURITY.md), [Security](docs/SECURITY.md), and [Roadmap](docs/ROADMAP.md).
