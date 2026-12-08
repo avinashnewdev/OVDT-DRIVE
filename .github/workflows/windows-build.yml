@@ -19,7 +19,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22.16.0
-      - name: Install dependencies
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Install Node dependencies
         run: npm install
       - name: Check desktop scripts
         run: |
@@ -27,6 +31,8 @@ jobs:
           node --check desktop/preload.cjs
       - name: Run tests
         run: npm test
+      - name: Publish self-contained Dokan filesystem engine
+        run: dotnet publish windows/OVDT.DriveFs/OVDT.DriveFs.csproj -c Release -r win-x64 -o windows/OVDT.DriveFs/publish
       - name: Build Windows installer and portable app
         run: npm run build:win
       - name: Upload Windows build artifacts
