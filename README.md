@@ -6,9 +6,9 @@ OVDT-DRIVE is being built to let Windows users browse cloud files through a driv
 
 ## Current status
 
-**Implemented foundations:** responsive dashboard, Electron desktop shell, provider-neutral range cache, mock provider, Telegram MTProto adapter, Telegram sign-in flow, encrypted local session store, chat selection, and remote file-listing UI.
+**Implemented foundations:** responsive dashboard, hardened Electron desktop shell, provider-neutral range cache, Telegram MTProto sign-in, encrypted local session store, chat selection, remote file listing, file upload with progress, authenticated loopback range bridge, .NET 8 read-only Dokan adapter, and mount/unmount controls.
 
-**Still in development:** live-account verification, robust file indexing/pagination, upload and file-management operations, the Windows virtual-drive adapter, and Infinity Player integration. This is not a production release.
+**Still in development:** real-account verification, Windows build/runtime testing, robust indexing/pagination, retry and transfer recovery, virtual folders, rename/delete, and Infinity Player integration. This is not a production release.
 
 The GitHub Pages preview demonstrates the design only:
 - [Open the browser dashboard preview](https://avinashnewdev.github.io/OVDT-DRIVE/)
@@ -18,7 +18,7 @@ The browser preview cannot sign in to Telegram. The desktop app is required for 
 
 ## Run the Windows desktop developer preview
 
-Requires Node.js 22 or newer and npm:
+Requires Windows 11 x64, Node.js 22 or newer, .NET 8 SDK, and the official Dokany runtime:
 
 ```powershell
 npm install
@@ -28,7 +28,15 @@ npm start
 
 In the desktop app, choose **Connect Telegram** and enter your own API ID, API Hash, and phone number. Get API credentials from [my.telegram.org](https://my.telegram.org). Telegram login codes and 2-step verification prompts are entered in the app. Do not send credentials, OTPs, or session strings to anyone.
 
-The app currently lets you choose a Telegram chat/channel, list document/media messages, and upload files to that selected chat. A read-only Dokan filesystem adapter, authenticated local range bridge, and Electron mount/unmount controls are now in the repository. Windows packaging, compilation, and real Windows 11 mount testing are still pending. Install the official [Dokany runtime](https://github.com/dokan-dev/dokany/releases) separately before mounting.
+The app lets you choose a Telegram chat/channel, list document/media messages, and upload files to that selected chat. The Dokan adapter is read-only; writes through the mounted drive are disabled. Windows compilation, packaging, and real Windows 11 mount testing are still pending. Install the official [Dokany runtime](https://github.com/dokan-dev/dokany/releases) separately before mounting.
+
+To create the Windows installer and portable build locally, run:
+
+\`\`\`powershell
+npm run build:win
+\`\`\`
+
+The installer does not currently bundle or install the Dokany driver.
 
 ## Design direction
 
@@ -51,7 +59,7 @@ See [Architecture](docs/ARCHITECTURE.md), [Technical decisions](docs/TECHNICAL_D
 1. Finish and verify Telegram account connection and chat browsing.
 2. Add pagination, reliable indexing, retry/throttling, and transfer integrity.
 3. Add upload, folder model, rename, and delete with confirmations.
-4. Implement the Windows virtual drive with a reviewed filesystem framework/license.
+4. Compile and verify the Dokan Windows virtual drive on Windows 11.
 5. Verify partial reads and media playback on Windows.
 6. Integrate with Infinity Player.
 7. Complete security, license, installer, and release testing.
