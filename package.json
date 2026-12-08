@@ -1,0 +1,9 @@
+{
+  "name": "ovdt-drive",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Provider-neutral core for OVDT-DRIVE",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test", "test:watch": "node --test --watch" }
+}
