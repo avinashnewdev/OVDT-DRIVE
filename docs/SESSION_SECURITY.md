@@ -4,7 +4,7 @@ A teleproto session string is a long-lived account credential. Anyone who obtain
 
 ## Required desktop behavior
 
-- Use Electron safeStorage (Windows OS-backed protection / DPAPI integration) from the main process only.
+- Use Electron safeStorage async APIs (Windows DPAPI-backed protection) from the main process only. Electron 45 deprecates the synchronous methods, and Electron 46 removes them.
 - Check isEncryptionAvailable() before saving or loading.
 - Fail closed if OS-backed encryption is unavailable. Never silently fall back to plaintext.
 - Save encrypted bytes to the app's per-user data directory using a temporary file and atomic rename.
