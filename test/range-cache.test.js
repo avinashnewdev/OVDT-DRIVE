@@ -54,3 +54,9 @@ test("clear releases cached memory accounting", async () => {
   assert.equal(cache.stats.bytes, 0);
   assert.equal(cache.stats.entries, 0);
 });
+
+
+test("rejects reads larger than the configured per-request memory bound", async () => {
+  const cache = new RangeCache(new MockProvider({ sample: "abcdefgh" }), { chunkBytes: 4, maxReadBytes: 4 });
+  await assert.rejects(cache.read("sample", 0, 5), /maximum read size/i);
+});
