@@ -18,6 +18,7 @@
 ## Phase 1 — Provider-neutral core
 - [x] Define provider interface and byte-range contract
 - [x] Implement bounded in-memory LRU range cache
+- [x] Add authenticated loopback HTTP range bridge with bearer token and request-size limits
 - [x] Add deterministic mock provider
 - [x] Add unit tests for range reads, EOF, eviction, invalid ranges, and missing files
 - [x] Add dashboard inline-script syntax regression test
@@ -32,13 +33,14 @@
 - [ ] Verify Telegram adapter and authentication against a user-owned test account
 - [ ] Add bounded indexing, pagination, and refresh handling
 - [ ] Add robust retry, throttling, and integrity handling
-- [ ] Add upload and metadata-safe file management
+- [x] Add native file picker upload to selected Telegram chat with progress UI
+- [ ] Test uploads on a real account and add interrupted-transfer recovery
 
 ## Phase 3 — Windows virtual drive
 - [x] Select DokanNet (MIT) + Dokany driver (LGPL) after license review
 - [x] Add .NET 8 read-only Dokan filesystem adapter backed by authenticated range bridge
 - [ ] Build and package the Dokan adapter in the Windows installer
-- [ ] Add Electron mount/unmount lifecycle and drive-letter selection
+- [x] Add Electron mount/unmount lifecycle and drive-letter selection IPC and UI
 - [ ] Verify read-only filesystem operations and correct EOF semantics
 - [ ] Install/test Dokany runtime on Windows 11
 
