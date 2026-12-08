@@ -58,7 +58,7 @@ See [Windows build guide](docs/BUILDING.md), [Third-party notices](THIRD_PARTY_N
 
 1. Finish and verify Telegram account connection and chat browsing.
 2. Add pagination, reliable indexing, retry/throttling, and transfer integrity.
-3. Add upload, folder model, rename, and delete with confirmations.
+3. Add upload recovery, virtual-folder model, rename, and delete with confirmations.
 4. Compile and verify the Dokan Windows virtual drive on Windows 11.
 5. Verify partial reads and media playback on Windows.
 6. Integrate with Infinity Player.
