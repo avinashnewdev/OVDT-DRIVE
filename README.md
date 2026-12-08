@@ -6,14 +6,14 @@ OVDT-DRIVE aims to let Windows users browse cloud files through a drive-letter i
 
 ## Current status
 
-**Current milestone:** Responsive dashboard UI prototype committed.
+**Current milestone:** Dashboard prototype, Electron desktop shell, provider-neutral range cache, Telegram MTProto adapter, encrypted-session storage contract, and automated tests are committed. Windows mount and real-account integration are still in development.
 
 The repository now includes a responsive dashboard preview at the GitHub Pages entry point:
 
 - [Open the OVDT-DRIVE dashboard preview](https://avinashnewdev.github.io/OVDT-DRIVE/)
 - [View the dashboard source](./index.html)
 
-The preview demonstrates the intended interface and local interactions (navigation, search, filters, sorting, sample folders, and file-picker display). **It is not connected to Telegram and does not upload, download, or mount real cloud files.** Files selected in the preview are shown only in the current browser session.
+The dashboard demonstrates navigation, search, filters, sorting, sample folders, and preview-only file selection. **The browser preview is not connected to Telegram.** The Electron shell is the desktop starting point, but login, real cloud operations, and a Windows drive mount are not complete yet.
 
 ## Project goals
 
@@ -41,11 +41,11 @@ Telegram is the first planned provider. The implementation will use Telegram's s
 - Use least-privilege permissions and validate all file paths and requests.
 - Do not claim that the application is malware-free or fully secure without independent testing.
 
-## Development roadmap
+## Run the desktop shell (developer preview)\n\nRequires Node.js 22 or newer and npm:\n\n\`\`\`powershell\nnpm install\nnpm start\n\`\`\`\n\nThe shell loads the dashboard in a hardened Electron window. It does not yet connect a Telegram account or mount a Windows drive.\n\n## Development roadmap
 
 1. Dashboard and interaction prototype.
-2. Provider-neutral file metadata, range-read interfaces, bounded cache, and mock-provider tests.
-3. Secure Telegram sign-in and account/session handling.
+2. Provider-neutral range-read interface, bounded LRU cache, mock provider, and tests.
+3. Complete and verify Telegram MTProto adapter and secure Windows session handling.
 4. Read-only cloud file browser and metadata layer.
 5. Streaming reads and bounded cache.
 6. Windows virtual drive mount.
@@ -53,7 +53,7 @@ Telegram is the first planned provider. The implementation will use Telegram's s
 8. Infinity Player integration.
 9. Packaging, signing, testing, and release.
 
-See [Architecture](docs/ARCHITECTURE.md), [Security](docs/SECURITY.md), and [Roadmap](docs/ROADMAP.md).
+See [Architecture](docs/ARCHITECTURE.md), [Technical decisions](docs/TECHNICAL_DECISIONS.md), [Session security](docs/SESSION_SECURITY.md), [Security](docs/SECURITY.md), and [Roadmap](docs/ROADMAP.md).
 
 ## Important limitations
 
