@@ -28,7 +28,7 @@ Telegram is the first planned provider. The implementation will use Telegram's s
 
 ## Development status
 
-<badge>Planning / early development</badge>
+**Status:** Planning / early development
 
 This repository is at the initial architecture stage. No production-ready installer or virtual drive is available yet.
 
