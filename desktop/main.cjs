@@ -1,6 +1,5 @@
 const { app, BrowserWindow, ipcMain, safeStorage } = require("electron");
 const path = require("node:path");
-const { EncryptedSessionStore } = require("../src/security/encrypted-session-store.js");
 
 let mainWindow;
 let sessionStore;
@@ -27,7 +26,8 @@ function createWindow() {
   mainWindow.on("closed", () => { mainWindow = null; });
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  const { EncryptedSessionStore } = await import("../src/security/encrypted-session-store.js");
   sessionStore = new EncryptedSessionStore({
     filePath: path.join(app.getPath("userData"), "telegram-session.bin"),
     safeStorage
