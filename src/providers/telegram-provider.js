@@ -83,6 +83,7 @@ export class TelegramProvider extends StorageProvider {
       kind: "file",
       size,
       mimeType: document.mimeType || "application/octet-stream",
+      canDelete: message.out === true,
       modifiedAt: message.date ? new Date(Number(message.date) * 1000).toISOString() : null
     };
   }
