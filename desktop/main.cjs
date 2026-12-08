@@ -199,6 +199,10 @@ app.whenReady().then(async () => {
     if (driveProcess && driveProcess.exitCode === null) throw new Error("Unmount the Windows drive before switching Telegram storage chats.");
     const entity = telegramDialogs.get(String(chatKey));
     if (!entity) throw new Error("That Telegram chat is no longer available. Refresh the chat list.");
+    if (localBridge) {
+      await localBridge.close();
+      localBridge = null;
+    }
     const [{ TelegramProvider }, { RangeCache }] = await Promise.all([
       import("../src/providers/telegram-provider.js"),
       import("../src/core/range-cache.js")
@@ -216,10 +220,6 @@ app.whenReady().then(async () => {
       chunkBytes: 512 * 1024
     });
     const entries = await activeTelegramProvider.list();
-    if (localBridge) {
-      await localBridge.close();
-      localBridge = null;
-    }
     const { createLocalBridge } = await import("../src/core/local-bridge.js");
     localBridge = await createLocalBridge({
       provider: activeTelegramProvider,
