@@ -1,8 +1,19 @@
 # OVDT-DRIVE
 
-**Online Virtual Drive — Telegram-backed cloud storage for Windows.**
+**Online Virtual Drive — a Windows cloud-drive project with Telegram planned as its first storage provider.**
 
-OVDT-DRIVE is an open-source project to build a Windows virtual drive that can access files stored in cloud storage without downloading every complete file to the PC first.
+OVDT-DRIVE aims to let Windows users browse cloud files through a drive-letter interface and stream supported media with partial reads and a bounded local cache, rather than downloading every entire file first.
+
+## Current status
+
+<badge>Prototype UI available</badge>
+
+The repository now includes a responsive dashboard preview at the GitHub Pages entry point:
+
+- [Open the OVDT-DRIVE dashboard preview](https://avinashnewdev.github.io/OVDT-DRIVE/)
+- [View the dashboard source](./index.html)
+
+The preview demonstrates the intended interface and local interactions (navigation, search, filters, sorting, sample folders, and file-picker display). **It is not connected to Telegram and does not upload, download, or mount real cloud files.** Files selected in the preview are shown only in the current browser session.
 
 ## Project goals
 
@@ -12,6 +23,10 @@ OVDT-DRIVE is an open-source project to build a Windows virtual drive that can a
 - Offer configurable local caching so users can control disk usage.
 - Protect account sessions and stored data.
 - Integrate with Infinity Player after the core drive is stable.
+
+## Design direction
+
+The dashboard follows the supplied visual reference: warm light-grey workspace, graphite sidebar, white rounded cards, coral accent, clean typography, subtle borders, and responsive spacing.
 
 ## Planned storage provider
 
@@ -26,32 +41,26 @@ Telegram is the first planned provider. The implementation will use Telegram's s
 - Use least-privilege permissions and validate all file paths and requests.
 - Do not claim that the application is malware-free or fully secure without independent testing.
 
-## Development status
+## Development roadmap
 
-**Status:** Planning / early development
+1. Dashboard and interaction prototype.
+2. Provider-neutral file metadata, range-read interfaces, bounded cache, and mock-provider tests.
+3. Secure Telegram sign-in and account/session handling.
+4. Read-only cloud file browser and metadata layer.
+5. Streaming reads and bounded cache.
+6. Windows virtual drive mount.
+7. Upload, delete, rename, and folder operations.
+8. Infinity Player integration.
+9. Packaging, signing, testing, and release.
 
-This repository is at the initial architecture stage. No production-ready installer or virtual drive is available yet.
-
-## Planned milestones
-
-1. Architecture, threat model, and development setup.
-2. Secure Telegram sign-in and account/session handling.
-3. Read-only cloud file browser and metadata layer.
-4. Streaming reads and bounded cache.
-5. Windows virtual drive mount.
-6. Upload, delete, rename, and folder operations.
-7. Infinity Player integration.
-8. Packaging, signing, testing, and release.
+See [Architecture](docs/ARCHITECTURE.md), [Security](docs/SECURITY.md), and [Roadmap](docs/ROADMAP.md).
 
 ## Important limitations
 
 - A virtual drive is not the same as unlimited free storage. Provider limits, account restrictions, bandwidth, and service changes apply.
 - Streaming still needs some local buffering/cache; the goal is to avoid downloading the entire file unnecessarily.
 - Do not use early development builds for the only copy of important files.
-
-## Contributing
-
-The architecture and implementation are being developed incrementally. Security-sensitive changes should include tests and a clear explanation of their threat model.
+- The dashboard preview is not a production cloud client.
 
 ## License
 
