@@ -8,6 +8,11 @@
 - [ ] Select and pin implementation toolchain
 - [ ] Add CI checks and test structure
 
+## Dashboard prototype
+- [x] Add responsive clean dashboard based on the supplied visual reference
+- [x] Add navigation, search, filters, sorting, and preview-only file/folder interactions
+- [x] Document demo-mode limitations clearly
+
 ## Phase 1 — Provider-neutral core
 - [ ] File/folder metadata models
 - [ ] Provider interface
