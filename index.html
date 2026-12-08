@@ -21,7 +21,7 @@ table{width:100%;border-collapse:collapse;text-align:left}th{font-size:9px;color
 @media(max-width:700px){body{padding:0;height:auto;min-height:100vh;overflow:auto}.app{min-height:100vh;height:auto;border-radius:0;display:block}.sidebar{width:100%;padding:13px 14px;display:block}.brand{padding:0 5px 12px}.brand small,.nav-label,.side-bottom{display:none}.nav{display:flex;overflow:auto}.nav button{padding:9px 11px;white-space:nowrap;font-size:11px}.nav button .ico{font-size:14px}.sidebar .nav-label{display:none}main{padding:21px 15px}.top{margin-bottom:22px}.search input{width:145px}.status{display:none}.heading{align-items:start;flex-direction:column}.stats{gap:9px}.card{padding:14px}.content-grid{display:block}.section-card{padding:14px;overflow:auto}.settings-grid{grid-template-columns:1fr}h1{font-size:24px}table{min-width:540px}}
 
 [hidden]{display:none!important}.modal-backdrop{position:fixed;inset:0;background:#18181bcc;display:grid;place-items:center;padding:18px;z-index:30}.modal-card{width:min(440px,100%);background:#fff;border-radius:22px;padding:25px;box-shadow:0 25px 80px #0004;position:relative}.modal-card h2{font-size:20px;letter-spacing:-.6px;margin:0 0 7px}.modal-card p{font-size:11px;line-height:1.6;color:var(--muted);margin:0 0 18px}.modal-card label{display:block;font-size:10px;font-weight:700;margin:13px 0;color:#52525b}.modal-card input{display:block;width:100%;margin-top:7px;padding:12px 13px;border:1px solid var(--line);border-radius:11px;background:#fafafa;font:500 12px inherit;outline:none}.modal-card input:focus{border-color:var(--accent);box-shadow:0 0 0 3px #ff5f3820}.modal-close{position:absolute;right:17px;top:15px;border:0;background:var(--sub);width:30px;height:30px;border-radius:9px;cursor:pointer}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}.modal-hint{font-size:10px;color:var(--muted);line-height:1.6;background:#fff5e9;border-radius:10px;padding:10px;margin-top:12px}
-</style></head>
+.chat-options{display:flex;gap:8px;margin-top:15px}.chat-options select{flex:1;min-width:0;border:1px solid var(--line);border-radius:11px;padding:11px;background:#fafafa;font:500 11px inherit}.loading-note{font-size:10px;color:var(--muted);margin-top:10px}</style></head>
 <body><div class="app">
 <aside class="sidebar"><div class="brand"><div class="logo">O</div><div><strong>OVDT-DRIVE</strong><small>YOUR CLOUD. YOUR SPACE.</small></div></div>
 <div class="nav-label">WORKSPACE</div><nav class="nav">
@@ -56,6 +56,18 @@ table{width:100%;border-collapse:collapse;text-align:left}th{font-size:9px;color
       </div>
       <div class="modal-actions"><button class="btn" id="telegramCancel" type="button">Cancel</button><button class="btn primary" id="telegramSubmit" type="submit">Connect</button></div>
     </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="telegramChatModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="telegramChatTitle">
+    <button class="modal-close" id="telegramChatClose" type="button" aria-label="Close">×</button>
+    <h2 id="telegramChatTitle">Choose your cloud folder</h2>
+    <p>Select the Telegram chat, Saved Messages, group, or channel that contains the files you want OVDT-DRIVE to show.</p>
+    <div class="chat-options"><select id="telegramChatSelect"><option value="">Loading chats...</option></select></div>
+    <div class="modal-hint">Telegram chats do not have a normal folder tree. The selected chat becomes one OVDT-DRIVE file collection. Only document/media messages are listed.</div>
+    <div class="modal-actions"><button class="btn" id="telegramChatCancel" type="button">Cancel</button><button class="btn primary" id="telegramChatChoose" type="button">Use this chat</button></div>
+    <div class="loading-note" id="telegramChatNote"></div>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -101,16 +113,47 @@ function showTelegramCredentials(){
   telegramSubmit.textContent='Connect';telegramModal.hidden=false;
 }
 function setTelegramConnected(){
-  document.getElementById('connectBtn').textContent='Telegram connected';
+  document.getElementById('connectBtn').textContent='Choose storage chat';
   document.querySelector('.profile small').textContent='Telegram connected';
   document.querySelector('.status').innerHTML='<i class="dot"></i> Connected';
 }
+async function openTelegramChatPicker(){
+  const modal=document.getElementById('telegramChatModal');
+  const select=document.getElementById('telegramChatSelect');
+  const note=document.getElementById('telegramChatNote');
+  modal.hidden=false;select.innerHTML='<option value="">Loading chats...</option>';note.textContent='Fetching your Telegram chat list...';
+  try{
+    const dialogs=await window.ovdtDrive.listTelegramDialogs();
+    select.innerHTML='';
+    if(!dialogs.length){select.innerHTML='<option value="">No available chats found</option>';note.textContent='Join a Telegram chat or channel containing files, then refresh.';return;}
+    for(const dialog of dialogs){const option=document.createElement('option');option.value=dialog.id;option.textContent=dialog.title;select.appendChild(option);}
+    note.textContent=dialogs.length+' chats available. Select the chat where your files are stored.';
+  }catch(error){select.innerHTML='<option value="">Could not load chats</option>';note.textContent=error.message||'Could not load Telegram chats.';}
+}
+async function selectTelegramStorageChat(){
+  const select=document.getElementById('telegramChatSelect');
+  const key=select.value;if(!key){say('Select a Telegram chat first.');return;}
+  const choose=document.getElementById('telegramChatChoose');choose.disabled=true;choose.textContent='Loading files...';
+  try{
+    const remote=await window.ovdtDrive.selectTelegramChat(key);
+    files=remote.map(entry=>{
+      const mime=entry.mimeType||'application/octet-stream';
+      const media=mime.startsWith('video/')||mime.startsWith('audio/');
+      return {id:entry.id,name:entry.name,type:mime,size:formatBytes(entry.size),modified:entry.modifiedAt?new Date(entry.modifiedAt).toLocaleDateString():'—',kind:media?'media':'document',icon:mime.startsWith('video/')?'▶':mime.startsWith('audio/')?'♫':'▤'};
+    });
+    filter='all';document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.filter==='all'));
+    document.getElementById('search').value='';render();document.getElementById('telegramChatModal').hidden=true;
+    document.getElementById('crumbName').textContent='My Drive';say('Loaded '+files.length+' files from Telegram.');
+  }catch(error){say(error.message||'Could not load Telegram files.');}
+  finally{choose.disabled=false;choose.textContent='Use this chat';}
+}
+function formatBytes(value){if(!Number.isFinite(Number(value))||Number(value)<0)return'—';const bytes=Number(value);if(bytes===0)return'0 B';const units=['B','KB','MB','GB','TB'];const index=Math.min(Math.floor(Math.log(bytes)/Math.log(1024)),units.length-1);return(bytes/Math.pow(1024,index)).toFixed(index===0?0:1)+' '+units[index];}
 document.getElementById('connectBtn').onclick=async()=>{
   if(!window.ovdtDrive){say('This is the browser preview. Install the Windows desktop build to connect Telegram.');return;}
   try{
     const status=await window.ovdtDrive.getTelegramStatus();
-    if(status.connected){say('Telegram is already connected.');return;}
-    if(status.saved){say('Reconnecting to Telegram...');await window.ovdtDrive.resumeTelegram();setTelegramConnected();say('Telegram connected successfully.');}
+    if(status.connected){await openTelegramChatPicker();return;}
+    if(status.saved){say('Reconnecting to Telegram...');await window.ovdtDrive.resumeTelegram();setTelegramConnected();await openTelegramChatPicker();}
     else showTelegramCredentials();
   }catch(error){say(error.message||'Could not connect to Telegram.');}
 };
@@ -143,12 +186,15 @@ telegramForm.addEventListener('submit',async event=>{
       phoneNumber:document.getElementById('telegramPhone').value
     });
     document.getElementById('telegramApiHash').value='';
-    closeTelegramModal();setTelegramConnected();say('Telegram connected successfully.');
+    closeTelegramModal();setTelegramConnected();say('Telegram connected successfully.');await openTelegramChatPicker();
   }catch(error){say(error.message||'Telegram sign-in failed.');}
   finally{telegramSubmit.disabled=false;telegramSubmit.textContent='Connect';}
 });
 document.getElementById('telegramCancel').onclick=()=>closeTelegramModal(true);
 document.getElementById('telegramModalClose').onclick=()=>closeTelegramModal(true);
+document.getElementById('telegramChatClose').onclick=()=>document.getElementById('telegramChatModal').hidden=true;
+document.getElementById('telegramChatCancel').onclick=()=>document.getElementById('telegramChatModal').hidden=true;
+document.getElementById('telegramChatChoose').onclick=selectTelegramStorageChat;
 
 document.getElementById('helpBtn').onclick=()=>say('OVDT-DRIVE preview · Cloud connection is not active yet.');
 document.querySelectorAll('.toggle').forEach(b=>b.onclick=()=>b.classList.toggle('on'));
