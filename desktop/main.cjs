@@ -298,6 +298,9 @@ app.whenReady().then(async () => {
     const id = String(request?.id ?? "");
     const offset = Number(request?.offset);
     const length = Number(request?.length);
+    if (!Number.isSafeInteger(length) || length <= 0 || length > 8 * 1024 * 1024) {
+      throw new Error("Range requests must be between 1 byte and 8 MiB.");
+    }
     const bytes = await activeRangeCache.read(id, offset, length);
     return bytes;
   });
