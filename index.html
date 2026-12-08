@@ -22,7 +22,7 @@ table{width:100%;border-collapse:collapse;text-align:left}th{font-size:9px;color
 @media(max-width:700px){body{padding:0;height:auto;min-height:100vh;overflow:auto}.app{min-height:100vh;height:auto;border-radius:0;display:block}.sidebar{width:100%;padding:13px 14px;display:block}.brand{padding:0 5px 12px}.brand small,.nav-label,.side-bottom{display:none}.nav{display:flex;overflow:auto}.nav button{padding:9px 11px;white-space:nowrap;font-size:11px}.nav button .ico{font-size:14px}.sidebar .nav-label{display:none}main{padding:21px 15px}.top{margin-bottom:22px}.search input{width:145px}.status{display:none}.heading{align-items:start;flex-direction:column}.stats{gap:9px}.card{padding:14px}.content-grid{display:block}.section-card{padding:14px;overflow:auto}.settings-grid{grid-template-columns:1fr}h1{font-size:24px}table{min-width:620px}}
 
 [hidden]{display:none!important}.modal-backdrop{position:fixed;inset:0;background:#18181bcc;display:grid;place-items:center;padding:18px;z-index:30}.modal-card{width:min(440px,100%);background:#fff;border-radius:22px;padding:25px;box-shadow:0 25px 80px #0004;position:relative}.modal-card h2{font-size:20px;letter-spacing:-.6px;margin:0 0 7px}.modal-card p{font-size:11px;line-height:1.6;color:var(--muted);margin:0 0 18px}.modal-card label{display:block;font-size:10px;font-weight:700;margin:13px 0;color:#52525b}.modal-card input{display:block;width:100%;margin-top:7px;padding:12px 13px;border:1px solid var(--line);border-radius:11px;background:#fafafa;font:500 12px inherit;outline:none}.modal-card input:focus{border-color:var(--accent);box-shadow:0 0 0 3px #ff5f3820}.modal-close{position:absolute;right:17px;top:15px;border:0;background:var(--sub);width:30px;height:30px;border-radius:9px;cursor:pointer}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}.modal-hint{font-size:10px;color:var(--muted);line-height:1.6;background:#fff5e9;border-radius:10px;padding:10px;margin-top:12px}
-.chat-options{display:flex;gap:8px;margin-top:15px}.chat-options select{flex:1;min-width:0;border:1px solid var(--line);border-radius:11px;padding:11px;background:#fafafa;font:500 11px inherit}.loading-note{font-size:10px;color:var(--muted);margin-top:10px}.row-action{border:1px solid #f2c8bd;background:#fff5f1;color:#b63e20;border-radius:8px;padding:6px 9px;font:700 9px 'Plus Jakarta Sans',sans-serif;cursor:pointer}.row-action:hover{background:#ffe6dd}.row-action:disabled{opacity:.5;cursor:wait}</style></head>
+.chat-options{display:flex;gap:8px;margin-top:15px}.chat-options select{flex:1;min-width:0;border:1px solid var(--line);border-radius:11px;padding:11px;background:#fafafa;font:500 11px inherit}.loading-note{font-size:10px;color:var(--muted);margin-top:10px}.row-action{border:1px solid #f2c8bd;background:#fff5f1;color:#b63e20;border-radius:8px;padding:6px 9px;font:700 9px 'Plus Jakarta Sans',sans-serif;cursor:pointer}.row-action:hover{background:#ffe6dd}.row-action.download{border-color:#d5e6f8;background:#f2f8ff;color:#285b88}.row-action.download:hover{background:#e5f1ff}.row-action:disabled{opacity:.5;cursor:wait}</style></head>
 <body><div class="app">
 <aside class="sidebar"><div class="brand"><div class="logo">O</div><div><strong>OVDT-DRIVE</strong><small>YOUR CLOUD. YOUR SPACE.</small></div></div>
 <div class="nav-label">WORKSPACE</div><nav class="nav">
@@ -87,7 +87,16 @@ function render(){
   let q=document.getElementById('search').value.toLowerCase();
   let data=files.filter(f=>(f.name.toLowerCase().includes(q))&&(filter==='all'||(filter==='folders'?f.kind==='folder':filter==='media'?f.kind==='media':f.kind==='document')));
   data.sort((a,b)=>ascending?a.name.localeCompare(b.name):b.name.localeCompare(a.name));
-  rows.innerHTML=data.length?data.map(f=>'<tr><td><div class="filecell"><div class="fileicon '+(f.kind==='folder'?'folder':f.kind==='media'?'video':'')+'">'+f.icon+'</div>'+esc(f.name)+'</div></td><td>'+esc(String(f.type??''))+'</td><td>'+esc(String(f.size??''))+'</td><td>'+esc(String(f.modified??''))+'</td><td>'+(window.ovdtDrive&&f.id&&f.canDelete?'<button class="row-action" data-delete-id="'+esc(f.id)+'">Delete</button>':'—')+'</td></tr>').join(''):'<tr><td colspan="5"><div class="empty">No matching items found.</div></td></tr>';
+  rows.innerHTML=data.length?data.map(f=>'<tr><td><div class="filecell"><div class="fileicon '+(f.kind==='folder'?'folder':f.kind==='media'?'video':'')+'">'+f.icon+'</div>'+esc(f.name)+'</div></td><td>'+esc(String(f.type??''))+'</td><td>'+esc(String(f.size??''))+'</td><td>'+esc(String(f.modified??''))+'</td><td>'+(window.ovdtDrive&&f.id?'<button class="row-action download" data-download-id="'+esc(f.id)+'">Download</button>'+(f.canDelete?'<button class="row-action" data-delete-id="'+esc(f.id)+'">Delete</button>':''):'—')+'</td></tr>').join(''):'<tr><td colspan="5"><div class="empty">No matching items found.</div></td></tr>';
+  rows.querySelectorAll('[data-download-id]').forEach(button=>button.addEventListener('click',async()=>{
+    button.disabled=true;
+    try{
+      const result=await window.ovdtDrive.downloadTelegramFile(button.dataset.downloadId);
+      if(!result.cancelled)say('Saved '+result.fileName+' to your selected location.');
+      document.querySelector('#page-drive .subtitle').textContent='All your files, in one simple space.';
+    }catch(error){say(error.message||'Could not download this Telegram file.');}
+    finally{button.disabled=false;}
+  }));
   rows.querySelectorAll('[data-delete-id]').forEach(button=>button.addEventListener('click',async()=>{
     if(!window.confirm('Delete this file from the selected Telegram chat for everyone? This cannot be undone.'))return;
     button.disabled=true;
@@ -249,6 +258,10 @@ document.getElementById('mountBtn').onclick=async()=>{
 window.ovdtDrive?.onUploadProgress?.(progress=>{
   const percent=Math.min(100,Math.max(0,Math.floor(Number(progress.progress||0)*100)));
   document.querySelector('#page-drive .subtitle').textContent='Uploading '+progress.fileName+' · '+percent+'% ('+progress.fileIndex+'/'+progress.totalFiles+')';
+});
+window.ovdtDrive?.onDownloadProgress?.(progress=>{
+  const percent=Math.min(100,Math.max(0,Math.floor(Number(progress.progress||0)*100)));
+  document.querySelector('#page-drive .subtitle').textContent='Downloading '+progress.fileName+' · '+percent+'%';
 });
 window.ovdtDrive?.onAuthPrompt?.(payload=>{
   activeAuthPrompt=payload;
