@@ -10,6 +10,7 @@ let activeTelegramProvider = null;
 let activeRangeCache = null;
 let selectedChatKey = null;
 let activeChatEntity = null;
+let localBridge = null;
 const pendingAuthPrompts = new Map();
 
 function createWindow() {
@@ -189,6 +190,16 @@ app.whenReady().then(async () => {
       chunkBytes: 256 * 1024
     });
     const entries = await activeTelegramProvider.list();
+    if (localBridge) {
+      await localBridge.close();
+      localBridge = null;
+    }
+    const { createLocalBridge } = await import("../src/core/local-bridge.js");
+    localBridge = await createLocalBridge({
+      provider: activeTelegramProvider,
+      cache: activeRangeCache,
+      maxRangeBytes: 8 * 1024 * 1024
+    });
     return entries;
   });
 
@@ -255,6 +266,7 @@ app.whenReady().then(async () => {
 app.on("before-quit", () => {
   for (const pending of pendingAuthPrompts.values()) pending.reject(new Error("App is closing"));
   pendingAuthPrompts.clear();
+  if (localBridge) void localBridge.close();
   if (telegramClient) void telegramClient.disconnect();
 });
 
