@@ -271,7 +271,7 @@ app.whenReady().then(async () => {
         await telegramClient.sendFile(activeChatEntity, {
           file: filePath,
           forceDocument: true,
-          supportStreaming: /\.mp4$/i.test(fileName),
+          supportsStreaming: /\.mp4$/i.test(fileName),
           workers: 2,
           progressCallback: progress => {
             if (mainWindow && !mainWindow.isDestroyed()) {
