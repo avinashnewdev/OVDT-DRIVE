@@ -1,27 +1,31 @@
-using System.Net;
-using System.Net.Http.Headers;
+using System.IO;
 using System.Security.AccessControl;
 using System.Text.Json;
 using DokanNet;
 using DokanNet.Logging;
+using OVDT.Core.Abstractions;
+using OVDT.Core.Caching;
+using OVDT.Core.Models;
+using OVDT.Core.Streaming;
+using OVDT.DriveFs;
 
-internal sealed record RemoteEntry(string Id, string Name, long Size, string MimeType, DateTime? ModifiedAt);
+internal sealed record OpenFileContext(CloudFile File, CloudFileStream Stream);
 
-internal sealed class OvdTFileSystem : IDokanOperations
+internal sealed class OvdTFileSystem : IDokanOperations, IDisposable
 {
-    private const int MaxRangeBytes = 8 * 1024 * 1024;
-    private readonly string _baseUrl;
-    private readonly HttpClient _http;
+    private const int StreamBlockSize = 512 * 1024;
+    private readonly ICloudStorageProvider _provider;
+    private readonly BoundedRangeCache _cache;
     private readonly object _sync = new();
-    private Dictionary<string, RemoteEntry> _byName = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<CloudFileStream> _openStreams = new();
+    private Dictionary<string, CloudFile> _byName = new(StringComparer.OrdinalIgnoreCase);
     private DateTime _lastRefreshUtc = DateTime.MinValue;
     public string? ActualMountPoint { get; private set; }
 
-    public OvdTFileSystem(string baseUrl, string token)
+    public OvdTFileSystem(ICloudStorageProvider provider, BoundedRangeCache cache)
     {
-        _baseUrl = baseUrl.TrimEnd('/');
-        _http = new HttpClient { Timeout = TimeSpan.FromMinutes(3) };
-        _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        _provider = provider;
+        _cache = cache;
     }
 
     private void Refresh(bool force = false)
@@ -31,25 +35,11 @@ internal sealed class OvdTFileSystem : IDokanOperations
             if (!force && DateTime.UtcNow - _lastRefreshUtc < TimeSpan.FromSeconds(10))
                 return;
 
-            using var response = _http.GetAsync(_baseUrl + "/v1/files").GetAwaiter().GetResult();
-            response.EnsureSuccessStatusCode();
-            using var json = JsonDocument.Parse(response.Content.ReadAsStringAsync().GetAwaiter().GetResult());
-            var entries = json.RootElement.GetProperty("files").EnumerateArray()
-                .Select(item => new RemoteEntry(
-                    item.GetProperty("id").GetString() ?? "",
-                    item.GetProperty("name").GetString() ?? "file",
-                    item.GetProperty("size").GetInt64(),
-                    item.TryGetProperty("mimeType", out var mime) ? mime.GetString() ?? "application/octet-stream" : "application/octet-stream",
-                    item.TryGetProperty("modifiedAt", out var modified) && modified.ValueKind == JsonValueKind.String
-                        ? DateTime.Parse(modified.GetString()!, null, System.Globalization.DateTimeStyles.RoundtripKind)
-                        : null))
-                .Where(entry => !string.IsNullOrWhiteSpace(entry.Id) && entry.Size >= 0)
-                .ToList();
-
-            var map = new Dictionary<string, RemoteEntry>(StringComparer.OrdinalIgnoreCase);
-            foreach (var entry in entries)
+            var files = _provider.ListFilesAsync(null).GetAwaiter().GetResult();
+            var map = new Dictionary<string, CloudFile>(StringComparer.OrdinalIgnoreCase);
+            foreach (var file in files)
             {
-                var safeName = MakeSafeName(entry.Name);
+                var safeName = MakeSafeName(file.Name);
                 var uniqueName = safeName;
                 var suffix = 2;
                 while (map.ContainsKey(uniqueName))
@@ -58,7 +48,10 @@ internal sealed class OvdTFileSystem : IDokanOperations
                     var stem = Path.GetFileNameWithoutExtension(safeName);
                     uniqueName = stem + " (" + suffix++ + ")" + extension;
                 }
-                map.Add(uniqueName, entry with { Name = uniqueName });
+
+                var safeFile = file with { Name = uniqueName };
+                safeFile.Validate();
+                map.Add(uniqueName, safeFile);
             }
             _byName = map;
             _lastRefreshUtc = DateTime.UtcNow;
@@ -72,31 +65,36 @@ internal sealed class OvdTFileSystem : IDokanOperations
         invalid.Add('\\');
         var chars = original.Select(ch => invalid.Contains(ch) || char.IsControl(ch) ? '_' : ch).ToArray();
         var name = new string(chars).Trim().TrimEnd('.', ' ');
-        if (string.IsNullOrWhiteSpace(name)) name = "telegram-file";
+        if (string.IsNullOrWhiteSpace(name) || name is "." or "..") name = "telegram-file";
         if (name.Length > 240) name = name[..240];
         var stem = Path.GetFileNameWithoutExtension(name);
         var reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-            { "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9" };
+        {
+            "CON", "PRN", "AUX", "NUL",
+            "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+            "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"
+        };
         if (reserved.Contains(stem)) name = "_" + name;
         return name;
     }
 
-    private static string NormalizePath(string path) => (path ?? "").Trim().TrimStart('\\', '/').TrimEnd('\\', '/');
+    private static string NormalizePath(string path) =>
+        (path ?? "").Trim().TrimStart('\\', '/').TrimEnd('\\', '/');
 
-    private bool TryGetEntry(string path, out RemoteEntry entry)
+    private bool TryGetEntry(string path, out CloudFile file)
     {
         Refresh();
-        return _byName.TryGetValue(NormalizePath(path), out entry!);
+        return _byName.TryGetValue(NormalizePath(path), out file!);
     }
 
-    private static FileInformation ToFileInformation(RemoteEntry entry, string? requestedPath = null) => new()
+    private static FileInformation ToFileInformation(CloudFile file, string? requestedPath = null) => new()
     {
-        FileName = requestedPath ?? entry.Name,
+        FileName = requestedPath ?? file.Name,
         Attributes = FileAttributes.Archive,
-        Length = entry.Size,
-        CreationTime = entry.ModifiedAt,
-        LastAccessTime = entry.ModifiedAt,
-        LastWriteTime = entry.ModifiedAt
+        Length = file.Length,
+        CreationTime = file.ModifiedAt?.UtcDateTime,
+        LastAccessTime = file.ModifiedAt?.UtcDateTime,
+        LastWriteTime = file.ModifiedAt?.UtcDateTime
     };
 
     public NtStatus CreateFile(string fileName, DokanNet.FileAccess access, FileShare share, FileMode mode,
@@ -112,54 +110,52 @@ internal sealed class OvdTFileSystem : IDokanOperations
         if (normalized.Contains('/') || normalized.Contains('\\')) return NtStatus.ObjectPathNotFound;
         if (info.IsDirectory) return DokanResult.NotADirectory;
 
-        RemoteEntry entry;
+        CloudFile file;
         try
         {
-            if (!TryGetEntry(normalized, out entry!)) return NtStatus.ObjectNameNotFound;
+            if (!TryGetEntry(normalized, out file!)) return NtStatus.ObjectNameNotFound;
         }
         catch { return NtStatus.Unsuccessful; }
 
         if (mode == FileMode.OpenOrCreate || mode == FileMode.CreateNew) return DokanResult.AlreadyExists;
         if (mode != FileMode.Open) return NtStatus.AccessDenied;
+
+        var stream = new CloudFileStream(_provider, file, _cache, StreamBlockSize);
+        lock (_sync) _openStreams.Add(stream);
         info.IsDirectory = false;
-        info.Context = entry;
+        info.Context = new OpenFileContext(file, stream);
         return NtStatus.Success;
     }
 
     public void Cleanup(string fileName, IDokanFileInfo info) { }
 
-    public void CloseFile(string fileName, IDokanFileInfo info) { info.Context = null; }
+    public void CloseFile(string fileName, IDokanFileInfo info)
+    {
+        if (info.Context is OpenFileContext context)
+        {
+            lock (_sync) _openStreams.Remove(context.Stream);
+            context.Stream.Dispose();
+        }
+        info.Context = null;
+    }
 
     public NtStatus ReadFile(string fileName, byte[] buffer, out int bytesRead, long offset, IDokanFileInfo info)
     {
         bytesRead = 0;
-        if (offset < 0 || info.IsDirectory) return info.IsDirectory ? NtStatus.AccessDenied : NtStatus.InvalidParameter;
+        if (offset < 0) return NtStatus.InvalidParameter;
+        if (info.IsDirectory) return NtStatus.AccessDenied;
+        if (buffer.Length == 0) return NtStatus.Success;
+
+        if (info.Context is not OpenFileContext context)
+            return NtStatus.ObjectNameNotFound;
+        if (offset >= context.File.Length) return NtStatus.Success;
+
         try
         {
-            var entry = info.Context as RemoteEntry;
-            if (entry is null && !TryGetEntry(fileName, out entry!)) return NtStatus.ObjectNameNotFound;
-            if (offset >= entry.Size || buffer.Length == 0) return NtStatus.Success;
-
-            var remaining = (int)Math.Min(buffer.Length, entry.Size - offset);
-            while (bytesRead < remaining)
+            lock (context.Stream)
             {
-                var count = Math.Min(MaxRangeBytes, remaining - bytesRead);
-                var start = offset + bytesRead;
-                using var request = new HttpRequestMessage(HttpMethod.Get,
-                    _baseUrl + "/v1/files/" + Uri.EscapeDataString(entry.Id));
-                request.Headers.Range = new RangeHeaderValue(start, start + count - 1);
-                using var response = _http.Send(request, HttpCompletionOption.ResponseHeadersRead);
-                if (response.StatusCode != HttpStatusCode.PartialContent)
-                    return bytesRead > 0 ? NtStatus.Success : NtStatus.Unsuccessful;
-                var contentRange = response.Content.Headers.ContentRange;
-                if (contentRange?.From != start || contentRange.To != start + count - 1 || contentRange.Length != entry.Size)
-                    return bytesRead > 0 ? NtStatus.Success : NtStatus.Unsuccessful;
-                var data = response.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult();
-                if (data.Length == 0) break;
-                if (data.Length > count) return bytesRead > 0 ? NtStatus.Success : NtStatus.Unsuccessful;
-                Buffer.BlockCopy(data, 0, buffer, bytesRead, data.Length);
-                bytesRead += data.Length;
-                if (data.Length < count) break;
+                context.Stream.Position = offset;
+                bytesRead = context.Stream.Read(buffer, 0, buffer.Length);
             }
             return NtStatus.Success;
         }
@@ -183,10 +179,12 @@ internal sealed class OvdTFileSystem : IDokanOperations
         }
         try
         {
-            var entry = info.Context as RemoteEntry;
-            if (entry is null && !TryGetEntry(fileName, out entry!))
+            var file = info.Context is OpenFileContext context
+                ? context.File
+                : TryGetEntry(fileName, out var found) ? found : null;
+            if (file is null)
             { fileInfo = default; return NtStatus.ObjectNameNotFound; }
-            fileInfo = ToFileInformation(entry, fileName);
+            fileInfo = ToFileInformation(file, fileName);
             return NtStatus.Success;
         }
         catch { fileInfo = default; return NtStatus.Unsuccessful; }
@@ -198,7 +196,8 @@ internal sealed class OvdTFileSystem : IDokanOperations
         {
             Refresh();
             files = NormalizePath(fileName).Length == 0
-                ? _byName.Values.OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase).Select(entry => ToFileInformation(entry)).ToList()
+                ? _byName.Values.OrderBy(file => file.Name, StringComparer.OrdinalIgnoreCase)
+                    .Select(file => ToFileInformation(file)).ToList()
                 : new List<FileInformation>();
             return NtStatus.Success;
         }
@@ -228,7 +227,7 @@ internal sealed class OvdTFileSystem : IDokanOperations
         try
         {
             Refresh();
-            totalNumberOfBytes = _byName.Values.Sum(entry => entry.Size);
+            totalNumberOfBytes = _byName.Values.Sum(file => file.Length);
             freeBytesAvailable = 0;
             totalNumberOfFreeBytes = 0;
             return NtStatus.Success;
@@ -271,6 +270,16 @@ internal sealed class OvdTFileSystem : IDokanOperations
 
     public NtStatus FindStreams(string fileName, out IList<FileInformation> streams, IDokanFileInfo info)
     { streams = Array.Empty<FileInformation>(); return NtStatus.NotImplemented; }
+
+    public void Dispose()
+    {
+        lock (_sync)
+        {
+            foreach (var stream in _openStreams) stream.Dispose();
+            _openStreams.Clear();
+            _cache.Clear();
+        }
+    }
 }
 
 internal sealed class MountConfig
@@ -312,7 +321,8 @@ internal static class Program
         try
         {
             using var dokan = new Dokan(new NullLogger());
-            var fileSystem = new OvdTFileSystem(config.Url, config.Token);
+            using var provider = new LoopbackHttpProvider(config.Url, config.Token);
+            using var fileSystem = new OvdTFileSystem(provider, new BoundedRangeCache(64 * 1024 * 1024));
             var builder = new DokanInstanceBuilder(dokan)
                 .ConfigureLogger(() => new NullLogger())
                 .ConfigureOptions(options =>
@@ -338,7 +348,7 @@ internal static class Program
                 }
             }
             await waitForUnmount;
-            Console.WriteLine("UNMOUNTED:" + config.MountPoint);
+            Console.WriteLine("UNMOUNTED:" + (fileSystem.ActualMountPoint ?? config.MountPoint));
             return 0;
         }
         catch (Exception ex)
