@@ -25,6 +25,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Audit runtime dependencies
+        run: npm audit --omit=dev --audit-level=high
       - name: Check desktop scripts
         run: node --check desktop/main.cjs && node --check desktop/preload.cjs
       - name: Run tests
