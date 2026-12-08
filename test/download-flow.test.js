@@ -10,7 +10,7 @@ const [main, preload, html] = await Promise.all([
 
 test("manual Telegram download streams to a user-selected path and cleans partial files", () => {
   const handlerStart = main.indexOf('ipcMain.handle("telegram:download-file"');
-  const transferLock = main.indexOf("transferInProgress = true", handlerStart);
+  const transferLock = main.indexOf("beginTransfer()", handlerStart);
   const saveDialog = main.indexOf("dialog.showSaveDialog", handlerStart);
   assert.ok(handlerStart >= 0 && transferLock > handlerStart && saveDialog > transferLock,
     "chat switching must be blocked before the save dialog opens");
@@ -18,6 +18,7 @@ test("manual Telegram download streams to a user-selected path and cleans partia
   assert.match(main, /\.ovdt-partial/);
   assert.match(main, /fs\.promises\.rm\(tempPath/);
   assert.match(main, /ovdt:telegram-download-progress/);
+  assert.match(main, /if \(transferInProgress\) await transferFinishedPromise/);
 });
 
 test("dashboard uses narrow preload methods for download and progress", () => {
