@@ -33,6 +33,10 @@ jobs:
         run: npm test
       - name: Build Windows installer and portable app
         run: npm run build:win
+      - name: Generate SHA-256 checksums
+        shell: pwsh
+        run: |
+          Get-ChildItem release -File | Get-FileHash -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $([System.IO.Path]::GetFileName($_.Path))" } | Set-Content release/SHA256SUMS.txt
       - name: Upload Windows build artifacts
         uses: actions/upload-artifact@v4
         with:
