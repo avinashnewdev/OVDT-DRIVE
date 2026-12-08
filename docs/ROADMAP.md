@@ -52,6 +52,7 @@
 
 ## Phase 4 — File management
 - [x] Upload with progress to selected Telegram chat
+- [x] Stream a selected Telegram file to a user-chosen local path with progress and partial-file cleanup
 - [ ] Interrupted-transfer recovery and retry-safe uploads
 - [ ] Folder model (Telegram chat-backed virtual folders)
 - [x] Delete messages sent by the signed-in account only, with explicit confirmation
