@@ -6,7 +6,7 @@ OVDT-DRIVE is being built to let Windows users browse cloud files through a driv
 
 ## Current status
 
-**Implemented foundations:** responsive dashboard, hardened Electron desktop shell, provider-neutral range cache, Telegram MTProto sign-in, encrypted local session store, chat selection, remote file listing, file upload with progress, authenticated loopback range bridge, .NET 8 read-only Dokan adapter, and mount/unmount controls.
+**Implemented foundations:** responsive dashboard, hardened Electron desktop shell, provider-neutral Node and C# range-streaming core, offline LRU regression sandbox, Telegram MTProto sign-in, encrypted local session store, chat selection, remote file listing, file upload with progress, authenticated loopback range bridge, .NET 8 read-only Dokan adapter, and mount/unmount controls.
 
 **Still in development:** real-account verification, Windows build/runtime testing, robust indexing/pagination, retry and transfer recovery, virtual folders, rename, and Infinity Player integration. This is not a production release.
 
@@ -28,7 +28,7 @@ npm start
 
 In the desktop app, choose **Connect Telegram** and enter your own API ID, API Hash, and phone number. Get API credentials from [my.telegram.org](https://my.telegram.org). Telegram login codes and 2-step verification prompts are entered in the app. Do not send credentials, OTPs, or session strings to anyone.
 
-The app lets you choose a Telegram chat/channel, list document/media messages, and upload files to that selected chat. The Dokan adapter is read-only; writes through the mounted drive are disabled. Windows compilation, packaging, and real Windows 11 mount testing are still pending. Install the official [Dokany 2.x v2.3.1.1000 runtime](https://github.com/dokan-dev/dokany/releases/tag/v2.3.1.1000) separately before mounting. Do not install Dokany 3.x with this DokanNet 2.x adapter.
+The app lets you choose a Telegram chat/channel, list document/media messages, and upload files to that selected chat. The Dokan adapter is read-only; writes through the mounted drive are disabled. Windows compilation and core regression tests pass in CI. Installer/portable packaging and real Windows 11 mount testing are still pending. Install the official [Dokany 2.x v2.3.1.1000 runtime](https://github.com/dokan-dev/dokany/releases/tag/v2.3.1.1000) separately before mounting. Do not install Dokany 3.x with this DokanNet 2.x adapter.
 
 To create the Windows installer and portable build locally, run:
 
