@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EncryptedSessionStore } from "../src/security/encrypted-session-store.js";
@@ -66,13 +66,16 @@ test("prefers async safeStorage and re-encrypts after key rotation", async () =>
       encryptStringAsync: async value => Buffer.from("v2:" + value, "utf8"),
       decryptStringAsync: async bytes => {
         const value = Buffer.from(bytes).toString("utf8");
+        if (value.startsWith("v1:")) return { result: value.slice(3), shouldReEncrypt: true };
         if (!value.startsWith("v2:")) throw new Error("invalid ciphertext");
         return { result: value.slice(3), shouldReEncrypt: false };
       }
     };
-    const store = new EncryptedSessionStore({ filePath: join(dir, "session.bin"), safeStorage: asyncSafeStorage });
-    await store.save("async-session");
-    assert.equal(await store.load(), "async-session");
+    const filePath = join(dir, "session.bin");
+    const store = new EncryptedSessionStore({ filePath, safeStorage: asyncSafeStorage });
+    await writeFile(filePath, Buffer.from("v1:rotated-session", "utf8"));
+    assert.equal(await store.load(), "rotated-session");
+    assert.equal(await readFile(filePath, "utf8"), "v2:rotated-session");
     available = false;
     await assert.rejects(store.save("no-plaintext"), /OS-backed encryption is unavailable/i);
   } finally {
