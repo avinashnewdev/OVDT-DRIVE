@@ -15,7 +15,9 @@ let activeChatEntity = null;
 let localBridge = null;
 let driveProcess = null;
 let mountedDrivePoint = null;
-let uploadInProgress = false;
+let transferInProgress = false;
+let transferFinishedPromise = Promise.resolve();
+let resolveTransferFinished = null;
 const pendingAuthPrompts = new Map();
 
 function createWindow() {
@@ -43,6 +45,18 @@ function createWindow() {
   });
   mainWindow.loadFile(path.join(__dirname, "..", "index.html"));
   mainWindow.on("closed", () => { mainWindow = null; });
+}
+
+function beginTransfer() {
+  transferInProgress = true;
+  transferFinishedPromise = new Promise(resolve => { resolveTransferFinished = resolve; });
+}
+
+function endTransfer() {
+  transferInProgress = false;
+  if (resolveTransferFinished) resolveTransferFinished();
+  resolveTransferFinished = null;
+  transferFinishedPromise = Promise.resolve();
 }
 
 function assertMainWindow(event) {
@@ -170,7 +184,7 @@ app.whenReady().then(async () => {
     if (sourceChatKey !== selectedChatKey || !Number.isSafeInteger(messageId) || messageId <= 0)
       throw new Error("This file does not belong to the currently selected Telegram chat.");
 
-    transferInProgress = true;
+    beginTransfer();
     let tempPath = null;
     let handle = null;
     let complete = false;
@@ -227,7 +241,7 @@ app.whenReady().then(async () => {
     } finally {
       if (handle) await handle.close().catch(() => {});
       if (!complete && tempPath) await fs.promises.rm(tempPath, { force: true }).catch(() => {});
-      transferInProgress = false;
+      endTransfer();
     }
   });
 
@@ -235,7 +249,7 @@ app.whenReady().then(async () => {
     assertMainWindow(event);
     if (!telegramClient || !activeTelegramProvider || !activeChatEntity) throw new Error("Connect Telegram and select a storage chat first.");
     if (driveProcess && driveProcess.exitCode === null) throw new Error("Unmount the Windows drive before deleting a Telegram file.");
-    if (uploadInProgress) throw new Error("Wait for the current upload to finish before deleting a file.");
+    if (transferInProgress) throw new Error("Wait for the current upload to finish before deleting a file.");
     if (typeof fileId !== "string" || !fileId.startsWith("tgmsg:")) throw new Error("Invalid Telegram file identifier.");
     const separator = fileId.lastIndexOf(":");
     const sourceChatKey = decodeURIComponent(fileId.slice(6, separator));
@@ -253,7 +267,7 @@ app.whenReady().then(async () => {
   ipcMain.handle("telegram:disconnect", async event => {
     assertMainWindow(event);
     if (driveProcess && driveProcess.exitCode === null) throw new Error("Unmount the Windows drive before disconnecting Telegram.");
-    if (uploadInProgress) throw new Error("Wait for the current Telegram upload to finish before disconnecting.");
+    if (transferInProgress) throw new Error("Wait for the current Telegram upload to finish before disconnecting.");
     if (localBridge) {
       await localBridge.close();
       localBridge = null;
@@ -291,7 +305,7 @@ app.whenReady().then(async () => {
     assertMainWindow(event);
     if (!telegramClient) throw new Error("Connect Telegram first.");
     if (driveProcess && driveProcess.exitCode === null) throw new Error("Unmount the Windows drive before switching Telegram storage chats.");
-    if (uploadInProgress) throw new Error("Wait for the current Telegram upload to finish before switching chats.");
+    if (transferInProgress) throw new Error("Wait for the current Telegram upload to finish before switching chats.");
     const entity = telegramDialogs.get(String(chatKey));
     if (!entity) throw new Error("That Telegram chat is no longer available. Refresh the chat list.");
     if (localBridge) {
@@ -328,8 +342,8 @@ app.whenReady().then(async () => {
   ipcMain.handle("telegram:upload-files", async event => {
     assertMainWindow(event);
     if (!telegramClient || !activeChatEntity || !activeTelegramProvider) throw new Error("Connect Telegram and select a storage chat first.");
-    if (uploadInProgress) throw new Error("A Telegram upload is already in progress.");
-    uploadInProgress = true;
+    if (transferInProgress) throw new Error("A Telegram upload is already in progress.");
+    beginTransfer();
     try {
       const selection = await dialog.showOpenDialog(mainWindow, {
         title: "Choose files to upload to Telegram",
@@ -360,7 +374,7 @@ app.whenReady().then(async () => {
       const entries = await activeTelegramProvider.list();
       return { cancelled: false, entries };
     } finally {
-      uploadInProgress = false;
+      endTransfer();
     }
   });
 
@@ -489,6 +503,7 @@ app.on("before-quit", event => {
         }, 5000).unref();
       });
     }
+    if (transferInProgress) await transferFinishedPromise;
     const tasks = [];
     if (localBridge) tasks.push(localBridge.close());
     if (telegramClient) tasks.push(telegramClient.disconnect());
