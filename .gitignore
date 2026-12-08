@@ -14,3 +14,8 @@ Thumbs.db
 # Electron packaging
 out/
 artifacts/
+
+# .NET build output
+**/bin/
+**/obj/
+windows/OVDT.DriveFs/publish/
