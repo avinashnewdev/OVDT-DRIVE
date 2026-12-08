@@ -151,6 +151,9 @@ internal sealed class OvdTFileSystem : IDokanOperations
                 using var response = _http.Send(request, HttpCompletionOption.ResponseHeadersRead);
                 if (response.StatusCode != HttpStatusCode.PartialContent)
                     return bytesRead > 0 ? NtStatus.Success : NtStatus.Unsuccessful;
+                var contentRange = response.Content.Headers.ContentRange;
+                if (contentRange?.From != start || contentRange.To != start + count - 1 || contentRange.Length != entry.Size)
+                    return bytesRead > 0 ? NtStatus.Success : NtStatus.Unsuccessful;
                 var data = response.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult();
                 if (data.Length == 0) break;
                 if (data.Length > count) return bytesRead > 0 ? NtStatus.Success : NtStatus.Unsuccessful;
