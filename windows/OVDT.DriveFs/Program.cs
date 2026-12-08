@@ -99,7 +99,7 @@ internal sealed class OvdTFileSystem : IDokanOperations
         LastWriteTime = entry.ModifiedAt
     };
 
-    public NtStatus CreateFile(string fileName, FileAccess access, FileShare share, FileMode mode,
+    public NtStatus CreateFile(string fileName, DokanNet.FileAccess access, FileShare share, FileMode mode,
         FileOptions options, FileAttributes attributes, IDokanFileInfo info)
     {
         var normalized = NormalizePath(fileName);
