@@ -276,13 +276,19 @@ app.whenReady().then(async () => {
       const lines = stdoutBuffer.split(/\r?\n/);
       stdoutBuffer = lines.pop() || "";
       for (const line of lines) {
-        if (line.startsWith("READY:") || line.startsWith("MOUNTED:")) {
-          if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("ovdt:drive-status", { mounted: true, mountPoint });
+        if (line.startsWith("MOUNTED:")) {
+          mountedDrivePoint = line.slice("MOUNTED:".length);
+          if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("ovdt:drive-status", { mounted: true, mountPoint: mountedDrivePoint });
         }
         if (line.startsWith("UNMOUNTED:")) {
           if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("ovdt:drive-status", { mounted: false, mountPoint });
         }
       }
+    });
+    child.on("error", error => {
+      driveProcess = null;
+      mountedDrivePoint = null;
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("ovdt:drive-error", { message: error.message });
     });
     child.stderr.on("data", chunk => {
       const message = chunk.toString().trim();
