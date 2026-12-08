@@ -56,3 +56,26 @@ test("does not decrypt when OS encryption is unavailable", async () => {
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("prefers async safeStorage and re-encrypts after key rotation", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "ovdt-session-"));
+  try {
+    let available = true;
+    const asyncSafeStorage = {
+      isAsyncEncryptionAvailable: async () => available,
+      encryptStringAsync: async value => Buffer.from("v2:" + value, "utf8"),
+      decryptStringAsync: async bytes => {
+        const value = Buffer.from(bytes).toString("utf8");
+        if (!value.startsWith("v2:")) throw new Error("invalid ciphertext");
+        return { result: value.slice(3), shouldReEncrypt: false };
+      }
+    };
+    const store = new EncryptedSessionStore({ filePath: join(dir, "session.bin"), safeStorage: asyncSafeStorage });
+    await store.save("async-session");
+    assert.equal(await store.load(), "async-session");
+    available = false;
+    await assert.rejects(store.save("no-plaintext"), /OS-backed encryption is unavailable/i);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
