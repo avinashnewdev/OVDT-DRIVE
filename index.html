@@ -80,7 +80,7 @@ const sample=[
 {name:'Project overview.pdf',type:'PDF document',size:'2.4 MB',modified:'Yesterday',kind:'document',icon:'▤'},
 {name:'Travel memories.mp4',type:'Video',size:'1.2 GB',modified:'12 Nov 2026',kind:'media',icon:'▶'},
 {name:'Evening playlist.mp3',type:'Audio',size:'8.6 MB',modified:'10 Nov 2026',kind:'media',icon:'♫'}];
-let files=[...sample],filter='all',ascending=true;
+let files=[...sample],filter='all',ascending=true,activeChatTitle='';
 const rows=document.getElementById('fileRows'),toast=document.getElementById('toast');
 function say(msg){toast.textContent=msg;toast.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>toast.classList.remove('show'),2600)}
 function render(){let q=document.getElementById('search').value.toLowerCase();let data=files.filter(f=>(f.name.toLowerCase().includes(q))&&(filter==='all'||(filter==='folders'?f.kind==='folder':filter==='media'?f.kind==='media':f.kind==='document')));data.sort((a,b)=>ascending?a.name.localeCompare(b.name):b.name.localeCompare(a.name));rows.innerHTML=data.length?data.map(f=>'<tr><td><div class="filecell"><div class="fileicon '+(f.kind==='folder'?'folder':f.kind==='media'?'video':'')+'">'+f.icon+'</div>'+esc(f.name)+'</div></td><td>'+f.type+'</td><td>'+f.size+'</td><td>'+f.modified+'</td></tr>').join(''):'<tr><td colspan="4"><div class="empty">No matching items found.</div></td></tr>';document.getElementById('fileCount').textContent=files.length}
@@ -99,7 +99,7 @@ document.getElementById('uploadBtn').onclick=async()=>{
     const result=await window.ovdtDrive.uploadFiles();
     if(result.cancelled)return;
     files=mapTelegramEntries(result.entries);render();updateStorageStats(result.entries);
-    document.querySelector('#page-drive .subtitle').textContent='All your files, in one simple space.';
+    document.querySelector('#page-drive .subtitle').textContent='Telegram · '+activeChatTitle+' · '+files.length+' files';
     say('Upload complete. '+files.length+' files are now listed.');
   }catch(error){say(error.message||'Telegram upload failed.');}
 };
@@ -139,7 +139,8 @@ function setTelegramDisconnected(){
   document.getElementById('disconnectBtn').hidden=true;
   document.getElementById('telegramAccountStatus').textContent='Not connected · desktop sign-in required';
   document.getElementById('telegramAccountTag').textContent='Offline';
-  files=[...sample];filter='all';document.getElementById('search').value='';render();
+  files=[...sample];filter='all';activeChatTitle='';document.getElementById('search').value='';render();
+  document.querySelector('#page-drive .subtitle').textContent='All your files, in one simple space.';
   document.querySelector('.quick-panel').style.display='';
   document.querySelector('.content-grid').style.gridTemplateColumns='';
   document.querySelector('.storage .big').textContent='Connect to see storage';
@@ -186,6 +187,7 @@ async function selectTelegramStorageChat(){
     filter='all';document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.filter==='all'));
     document.getElementById('search').value='';render();document.getElementById('telegramChatModal').hidden=true;
     document.getElementById('crumbName').textContent='My Drive';
+    document.querySelector('#page-drive .subtitle').textContent='Telegram · '+activeChatTitle+' · '+files.length+' files';
     document.querySelector('.quick-panel').style.display='none';
     document.querySelector('.content-grid').style.gridTemplateColumns='1fr';
     updateStorageStats(remote);
