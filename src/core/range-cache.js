@@ -5,13 +5,14 @@ import { validateRange } from "./provider.js";
  * are coalesced. This first version is memory-only, not a disk cache.
  */
 export class RangeCache {
-  #provider; #maxBytes; #chunkBytes; #entries = new Map(); #inflight = new Map(); #bytes = 0;
+  #provider; #maxBytes; #chunkBytes; #maxReadBytes; #entries = new Map(); #inflight = new Map(); #bytes = 0;
 
-  constructor(provider, { maxBytes = 64 * 1024 * 1024, chunkBytes = 256 * 1024 } = {}) {
+  constructor(provider, { maxBytes = 64 * 1024 * 1024, chunkBytes = 256 * 1024, maxReadBytes = 8 * 1024 * 1024 } = {}) {
     if (!provider || typeof provider.readRange !== "function") throw new TypeError("A provider with readRange() is required");
     if (!Number.isSafeInteger(maxBytes) || maxBytes < 0) throw new RangeError("maxBytes must be a non-negative safe integer");
     if (!Number.isSafeInteger(chunkBytes) || chunkBytes <= 0) throw new RangeError("chunkBytes must be a positive safe integer");
-    this.#provider = provider; this.#maxBytes = maxBytes; this.#chunkBytes = chunkBytes;
+    if (!Number.isSafeInteger(maxReadBytes) || maxReadBytes <= 0) throw new RangeError("maxReadBytes must be a positive safe integer");
+    this.#provider = provider; this.#maxBytes = maxBytes; this.#chunkBytes = chunkBytes; this.#maxReadBytes = maxReadBytes;
   }
 
   get stats() {
@@ -23,6 +24,7 @@ export class RangeCache {
   async read(id, offset, length, options = {}) {
     if (typeof id !== "string" || id.length === 0) throw new TypeError("id is required");
     validateRange(offset, length);
+    if (length > this.#maxReadBytes) throw new RangeError("requested read exceeds the configured maximum read size");
     if (options.signal?.aborted) throw options.signal.reason ?? new Error("Read aborted");
     const output = new Uint8Array(length);
     let written = 0;
