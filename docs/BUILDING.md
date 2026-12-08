@@ -15,11 +15,12 @@ From the repository root in PowerShell:
 
 ```powershell
 npm install
+dotnet run --project src/OVDT.Sandbox/OVDT.Sandbox.csproj -c Release
 npm run build:drivefs
 npm start
 ```
 
-The app opens the dashboard. Choose **Connect Telegram**, enter your own API ID, API Hash, and phone number, then complete the in-app login-code / 2-step verification prompts. API credentials are available from [my.telegram.org](https://my.telegram.org).
+The first command runs the offline range-streaming and LRU-cache regression checks. The app then opens the dashboard. Choose **Connect Telegram**, enter your own API ID, API Hash, and phone number, then complete the in-app login-code / 2-step verification prompts. API credentials are available from [my.telegram.org](https://my.telegram.org).
 
 After login, choose a Telegram chat or channel as the storage root. The app lists document/media messages and supports uploading selected files to that chat.
 
