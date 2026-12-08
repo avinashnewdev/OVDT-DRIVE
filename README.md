@@ -6,7 +6,7 @@ OVDT-DRIVE aims to let Windows users browse cloud files through a drive-letter i
 
 ## Current status
 
-<badge>Prototype UI available</badge>
+**Current milestone:** Responsive dashboard UI prototype committed.
 
 The repository now includes a responsive dashboard preview at the GitHub Pages entry point:
 
