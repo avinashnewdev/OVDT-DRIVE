@@ -137,10 +137,10 @@ internal sealed class OvdTFileSystem : IDokanOperations
                 _baseUrl + "/v1/files/" + Uri.EscapeDataString(entry.Id));
             request.Headers.Range = new RangeHeaderValue(start, start + count - 1);
             using var response = _http.Send(request, HttpCompletionOption.ResponseHeadersRead);
-            if (response.StatusCode != HttpStatusCode.PartialContent) return NtStatus.UnexpectedIoError;
+            if (response.StatusCode != HttpStatusCode.PartialContent) return NtStatus.Unsuccessful;
             var data = response.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult();
             if (data.Length == 0) break;
-            if (data.Length > count) return NtStatus.UnexpectedIoError;
+            if (data.Length > count) return NtStatus.Unsuccessful;
             Buffer.BlockCopy(data, 0, buffer, bytesRead, data.Length);
             bytesRead += data.Length;
             if (data.Length < count) break;
