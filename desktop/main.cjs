@@ -1,5 +1,7 @@
 const { app, BrowserWindow, ipcMain, safeStorage, dialog } = require("electron");
 const path = require("node:path");
+const fs = require("node:fs");
+const { spawn } = require("node:child_process");
 const { randomUUID } = require("node:crypto");
 
 let mainWindow;
@@ -11,6 +13,8 @@ let activeRangeCache = null;
 let selectedChatKey = null;
 let activeChatEntity = null;
 let localBridge = null;
+let driveProcess = null;
+let mountedDrivePoint = null;
 const pendingAuthPrompts = new Map();
 
 function createWindow() {
@@ -247,6 +251,68 @@ app.whenReady().then(async () => {
     return bytes;
   });
 
+
+  ipcMain.handle("drive:mount", async (event, requestedLetter) => {
+    assertMainWindow(event);
+    if (process.platform !== "win32") throw new Error("Windows drive mounting is available only on Windows 11.");
+    if (!localBridge) throw new Error("Connect Telegram and select a storage chat first.");
+    if (driveProcess && driveProcess.exitCode === null) throw new Error("OVDT-DRIVE is already mounting or mounted.");
+    const letter = String(requestedLetter || "Z").replace(/[:\\\\]/g, "").toUpperCase();
+    if (!/^[D-Z]$/.test(letter)) throw new Error("Choose an unused drive letter from D: to Z: (C: is reserved for Windows).");
+    const mountPoint = letter + ":\\\\";
+    const executable = app.isPackaged
+      ? path.join(process.resourcesPath, "drivefs", "OVDT.DriveFs.exe")
+      : path.join(__dirname, "..", "windows", "OVDT.DriveFs", "publish", "OVDT.DriveFs.exe");
+    if (!fs.existsSync(executable)) {
+      throw new Error("The Dokan drive engine has not been built yet. Run the Windows build workflow first.");
+    }
+
+    const child = spawn(executable, [], { stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
+    driveProcess = child;
+    mountedDrivePoint = mountPoint;
+    let stdoutBuffer = "";
+    child.stdout.on("data", chunk => {
+      stdoutBuffer += chunk.toString();
+      const lines = stdoutBuffer.split(/\\r?\\n/);
+      stdoutBuffer = lines.pop() || "";
+      for (const line of lines) {
+        if (line.startsWith("READY:") || line.startsWith("MOUNTED:")) {
+          if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("ovdt:drive-status", { mounted: true, mountPoint });
+        }
+        if (line.startsWith("UNMOUNTED:")) {
+          if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("ovdt:drive-status", { mounted: false, mountPoint });
+        }
+      }
+    });
+    child.stderr.on("data", chunk => {
+      const message = chunk.toString().trim();
+      if (message && mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send("ovdt:drive-error", { message });
+      }
+    });
+    child.on("exit", (code, signal) => {
+      if (driveProcess === child) driveProcess = null;
+      mountedDrivePoint = null;
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send("ovdt:drive-status", { mounted: false, mountPoint, exitCode: code, signal });
+      }
+    });
+    child.stdin.write(JSON.stringify({ url: localBridge.url, token: localBridge.token, mountPoint }) + "\\n");
+    return { starting: true, mountPoint };
+  });
+
+  ipcMain.handle("drive:unmount", event => {
+    assertMainWindow(event);
+    if (!driveProcess || driveProcess.exitCode !== null) return { mounted: false };
+    driveProcess.stdin.write("UNMOUNT\\n");
+    return { stopping: true, mountPoint: mountedDrivePoint };
+  });
+
+  ipcMain.handle("drive:status", event => {
+    assertMainWindow(event);
+    return { mounted: Boolean(driveProcess && driveProcess.exitCode === null), mountPoint: mountedDrivePoint };
+  });
+
   ipcMain.on("telegram:auth-response", (event, payload) => {
     if (!mainWindow || event.sender !== mainWindow.webContents) return;
     const pending = pendingAuthPrompts.get(payload?.requestId);
@@ -266,6 +332,7 @@ app.whenReady().then(async () => {
 app.on("before-quit", () => {
   for (const pending of pendingAuthPrompts.values()) pending.reject(new Error("App is closing"));
   pendingAuthPrompts.clear();
+  if (driveProcess) driveProcess.kill();
   if (localBridge) void localBridge.close();
   if (telegramClient) void telegramClient.disconnect();
 });
