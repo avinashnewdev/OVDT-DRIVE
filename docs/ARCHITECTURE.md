@@ -4,8 +4,9 @@
 
 - Windows 11 x64 first.
 - Electron desktop shell for dashboard, account connection, and settings.
-- Node.js core with provider-neutral storage interfaces.
-- DokanNet + Dokany driver for the Windows drive-letter mount.
+- Node.js core with a provider-neutral Telegram adapter and authenticated local bridge.
+- .NET 8 provider-neutral streaming core.
+- DokanNet + Dokany 2.x for the Windows drive-letter mount.
 - Infinity Player integration after stable streaming support exists.
 
 ## Components
@@ -13,54 +14,56 @@
 ```text
 OVDT-DRIVE
 ├── Electron desktop shell
-│   ├── Hardened BrowserWindow
-│   ├── Minimal context-isolated preload API
-│   ├── Telegram sign-in and chat picker
-│   └── Dashboard, upload, and mount controls
-├── Core service
-│   ├── Provider contract
-│   ├── Range-read pipeline
-│   ├── Bounded in-memory LRU cache
-│   ├── Authenticated loopback HTTP range bridge
-│   └── Encrypted local session store
-├── Storage providers
-│   ├── Mock provider (tests)
-│   └── Telegram MTProto provider (one configured chat per root)
-└── Windows filesystem adapter
-    └── .NET 8 + DokanNet; read-only file operations over loopback ranges
+│   ├── Hardened BrowserWindow and minimal preload API
+│   ├── Telegram sign-in, chat picker, upload/delete controls
+│   └── Dashboard and drive mount controls
+├── Node service
+│   ├── Telegram MTProto provider and metadata cache
+│   ├── Encrypted local session store
+│   └── Authenticated loopback HTTP range bridge
+├── .NET provider-neutral core (src/OVDT.Core)
+│   ├── ICloudStorageProvider
+│   ├── CloudFile metadata model
+│   ├── BoundedRangeCache (memory-only LRU)
+│   └── CloudFileStream (seekable range-backed stream)
+└── Windows filesystem adapter (windows/OVDT.DriveFs)
+    ├── LoopbackHttpProvider implements ICloudStorageProvider
+    └── Dokan read-only file operations over CloudFileStream
 ```
 
 ## Current implementation
 
-- `StorageProvider` defines list, stat, and byte-range read operations.
-- `RangeCache` provides a bounded in-memory LRU cache and coalesces identical in-flight reads.
-- `MockProvider` supplies deterministic in-memory data for tests.
-- `TelegramProvider` lists document messages from one configured chat and retrieves byte ranges through teleproto's chunked download iterator.
-- Electron main process handles Telegram sign-in, OTP/2FA prompts, chat selection, file listing, and native file-picker uploads.
-- `EncryptedSessionStore` stores Telegram API credentials and the session only through Electron safeStorage async encryption; the renderer never receives the session string.
-- `createLocalBridge` exposes authenticated loopback-only HTTP endpoints and enforces single bounded byte-range reads.
-- `windows/OVDT.DriveFs` contains a .NET 8 read-only Dokan adapter that lists Telegram files and reads their requested ranges through the local bridge.
-- Electron IPC can launch and stop the Dokan adapter; the adapter is built separately and the Dokany runtime must be installed on Windows.
 - Electron window uses context isolation, sandboxing, disabled Node integration, restrictive CSP, and a minimal preload bridge.
+- Telegram sign-in, OTP/2FA prompts, chat selection, document listing, upload progress, and owner-only confirmed message deletion are implemented in the desktop main process.
+- `EncryptedSessionStore` stores API credentials and the Telegram session using Electron safeStorage encryption. The renderer never receives the session string.
+- `TelegramProvider` lists files from one selected Telegram chat, caches message metadata, and reads byte ranges through teleproto.
+- `createLocalBridge` exposes authenticated loopback-only HTTP endpoints. The bearer token is passed to the child process through stdin, not command-line arguments.
+- `OVDT.Core` provides the provider-neutral `ICloudStorageProvider`, `CloudFile`, bounded memory-only LRU cache, and seekable `CloudFileStream`.
+- `LoopbackHttpProvider` adapts the authenticated Node bridge to the .NET provider contract and validates every HTTP Content-Range response.
+- The Dokan adapter uses a shared 64 MiB C# LRU cache and 512 KiB streaming blocks. Node's bridge cache is set to zero capacity to avoid double-caching; it still coalesces identical in-flight reads.
+- The mounted drive is read-only. File uploads and owner-only deletes are performed through the desktop UI, not through the drive letter.
+- `OVDT.Sandbox` is an offline regression harness that verifies byte-range correctness, cache reuse, and LRU eviction without Telegram credentials or network calls.
+- The .NET publish is not single-file so the DokanNet assembly remains a replaceable separate file for license compliance.
 
 ## Key engineering decisions
 
-1. Keep the storage provider separate from the Windows filesystem layer.
-2. Use MTProto via teleproto for user-account access. Do not use the Bot API for this drive design.
-3. A Telegram chat/channel is a file collection root, not a native folder tree. Folder semantics need an explicit OVDT metadata model.
-4. Use bounded, configurable cache. Zero local buffering is not a realistic streaming promise.
-5. The first Windows mount is read-only. Add writes only after conflict handling, retries, and integrity tests.
+1. Keep the provider contract separate from the Windows filesystem adapter.
+2. Use Telegram MTProto via teleproto for user-account access. Do not use the Bot API for this drive design.
+3. A Telegram chat/channel is a file collection root, not a native folder tree. Virtual folders need an explicit metadata model.
+4. Streaming reads fixed-size blocks into a bounded RAM cache. OVDT does not write the whole remote file to C:/D: for drive reads; Windows or media applications may maintain their own unrelated caches.
+5. Keep the first Windows mount read-only. Add writes only after conflict handling, retries, and data-integrity tests.
 6. Never expose API credentials or session strings to the renderer.
-7. Follow DokanNet MIT and Dokany LGPL notice/source obligations before distribution.
+7. Dokany 2.x v2.3.1.1000 is paired with DokanNet 2.3.0.3. The driver runtime is installed separately.
 
 ## Remaining implementation sequence
 
-- Compile and package the .NET drive adapter in Windows CI.
-- Verify Dokany runtime installation and mount/unmount on Windows 11.
-- Verify Telegram sign-in, file listing, and upload against a user-owned test account.
-- Add provider pagination, metadata refresh, FloodWait handling, retries, and integrity checks.
-- Add virtual folders, safe rename, and confirmed delete semantics.
-- Verify media playback and Infinity Player compatibility.
+- Build and package the Windows installer and portable executable; verify SHA-256 artifacts.
+- Install Dokany 2.x and verify mount/unmount on a real Windows 11 PC.
+- Verify Telegram sign-in, file listing, upload, and owner-only deletion against a user-owned test account.
+- Add pagination, FloodWait handling, retries, and interrupted-transfer recovery.
+- Add download-to-selected-path, virtual folders, and safe rename semantics.
+- Verify media playback from the mounted drive and integrate Infinity Player.
+- Complete security review, code signing, and release documentation.
 
 ## Non-goals for the first release
 
