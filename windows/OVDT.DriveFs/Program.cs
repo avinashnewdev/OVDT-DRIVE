@@ -258,7 +258,7 @@ internal static class Program
         }
 
         MountConfig? config;
-        try { config = JsonSerializer.Deserialize<MountConfig>(line); }
+        try { config = JsonSerializer.Deserialize<MountConfig>(line, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }); }
         catch { config = null; }
         if (config is null || !Uri.TryCreate(config.Url, UriKind.Absolute, out var uri) ||
             uri.Scheme != Uri.UriSchemeHttp || uri.Host != "127.0.0.1" ||
