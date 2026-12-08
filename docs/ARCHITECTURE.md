@@ -15,7 +15,7 @@
 OVDT-DRIVE
 ├── Electron desktop shell
 │   ├── Hardened BrowserWindow and minimal preload API
-│   ├── Telegram sign-in, chat picker, upload/delete controls
+│   ├── Telegram sign-in, chat picker, upload/download/delete controls
 │   └── Dashboard and drive mount controls
 ├── Node service
 │   ├── Telegram MTProto provider and metadata cache
@@ -34,14 +34,14 @@ OVDT-DRIVE
 ## Current implementation
 
 - Electron window uses context isolation, sandboxing, disabled Node integration, restrictive CSP, and a minimal preload bridge.
-- Telegram sign-in, OTP/2FA prompts, chat selection, document listing, upload progress, and owner-only confirmed message deletion are implemented in the desktop main process.
+- Telegram sign-in, OTP/2FA prompts, chat selection, document listing, upload/download progress, user-selected streamed downloads, and owner-only confirmed message deletion are implemented in the desktop main process.
 - `EncryptedSessionStore` stores API credentials and the Telegram session using Electron safeStorage encryption. The renderer never receives the session string.
 - `TelegramProvider` lists files from one selected Telegram chat, caches message metadata, and reads byte ranges through teleproto.
 - `createLocalBridge` exposes authenticated loopback-only HTTP endpoints. The bearer token is passed to the child process through stdin, not command-line arguments.
 - `OVDT.Core` provides the provider-neutral `ICloudStorageProvider`, `CloudFile`, bounded memory-only LRU cache, and seekable `CloudFileStream`.
 - `LoopbackHttpProvider` adapts the authenticated Node bridge to the .NET provider contract and validates every HTTP Content-Range response.
 - The Dokan adapter uses a shared 64 MiB C# LRU cache and 512 KiB streaming blocks. Node's bridge cache is set to zero capacity to avoid double-caching; it still coalesces identical in-flight reads.
-- The mounted drive is read-only. File uploads and owner-only deletes are performed through the desktop UI, not through the drive letter.
+- The mounted drive is read-only. File uploads, manual downloads, and owner-only deletes are performed through the desktop UI, not through the read-only drive letter.
 - `OVDT.Sandbox` is an offline regression harness that verifies byte-range correctness, cache reuse, and LRU eviction without Telegram credentials or network calls.
 - The .NET publish is not single-file so the DokanNet assembly remains a replaceable separate file for license compliance.
 
@@ -61,7 +61,7 @@ OVDT-DRIVE
 - Install Dokany 2.x and verify mount/unmount on a real Windows 11 PC.
 - Verify Telegram sign-in, file listing, upload, and owner-only deletion against a user-owned test account.
 - Add pagination, FloodWait handling, retries, and interrupted-transfer recovery.
-- Add download-to-selected-path, virtual folders, and safe rename semantics.
+- Virtual folders and safe rename semantics remain to be implemented. Manual downloads already stream to a user-selected path.
 - Verify media playback from the mounted drive and integrate Infinity Player.
 - Complete security review, code signing, and release documentation.
 
