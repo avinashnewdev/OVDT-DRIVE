@@ -68,3 +68,21 @@ test("rejects identifiers from a different source chat", async () => {
   const provider = new TelegramProvider(fakeClient([]), { chat: "my-chat" });
   await assert.rejects(provider.stat("tgmsg:other-chat:3"), /does not belong/i);
 });
+
+test("reuses listed message metadata during subsequent byte-range reads", async () => {
+  const bytes = new TextEncoder().encode("cached-data");
+  const message = makeMessage(91, bytes, "cached.bin");
+  message._bytes = bytes;
+  let metadataFetches = 0;
+  const client = fakeClient([message]);
+  const originalGetMessages = client.getMessages;
+  client.getMessages = async (...args) => {
+    metadataFetches++;
+    return originalGetMessages(...args);
+  };
+  const provider = new TelegramProvider(client, { chat: "cache-chat" });
+  await provider.list();
+  const result = await provider.readRange("tgmsg:cache-chat:91", 0, 6);
+  assert.equal(new TextDecoder().decode(result.data), "cached");
+  assert.equal(metadataFetches, 0);
+});
