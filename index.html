@@ -176,7 +176,7 @@ document.getElementById('connectBtn').onclick=async()=>{
 window.ovdtDrive?.onDriveStatus?.(status=>{
   const button=document.getElementById('mountBtn');
   if(status.mounted){
-    button.textContent='Unmount '+status.mountPoint.replace('\\\\','');
+    button.textContent='Unmount '+status.mountPoint.slice(0,2);
     button.dataset.mounted='true';
     say('OVDT-DRIVE mounted at '+status.mountPoint);
   }else{
