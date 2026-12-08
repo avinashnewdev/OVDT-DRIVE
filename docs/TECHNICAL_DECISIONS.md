@@ -23,13 +23,14 @@ Use **Dokan / Dokany** for the Windows drive-letter mount.
 
 Reasons:
 - Dokany supports Windows 11 and provides a user-mode filesystem API backed by its installed driver.
-- DokanNet is the .NET wrapper; its NuGet package targets .NET 8 and is MIT-licensed.
+- DokanNet 2.3.0.3 is the .NET wrapper; its NuGet package targets .NET 8 and is MIT-licensed.
+- Pair it with the Dokany 2.x driver, currently v2.3.1.1000. Do not install a Dokany 3.x runtime with this v2 binding; the native DLL/driver ABI is versioned.
 - The Dokany driver and core libraries are LGPL-licensed, which is more suitable for a closed-source desktop app than WinFsp's GPLv3/commercial-license model, provided LGPL obligations are followed.
 
 Licensing and distribution:
 - Keep DokanNet dynamically linked as a normal NuGet dependency.
 - Include required MIT/LGPL notices and provide the corresponding LGPL source/replacement rights when distributing the driver/runtime.
-- The current OVDT build does not bundle the Dokany driver installer. Users must install the official signed Dokany runtime separately.
+- The current OVDT build does not bundle the Dokany driver installer. Users must install the official Dokany 2.x v2.3.1.1000 runtime separately.
 - Review the exact release assets and licenses again before packaging any third-party installer.
 
 ## Cache and streaming
