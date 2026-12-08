@@ -2,32 +2,36 @@
 
 ## Phase 0 — Foundation
 - [x] Create repository
-- [x] Define goals and initial security principles
-- [x] Document system architecture and threat model
+- [x] Define goals, architecture, and initial security principles
 - [x] Add Node.js project metadata and automated test workflow
 - [x] Select Telegram MTProto client (teleproto); record WinFsp licensing gate
 
-## Dashboard prototype
+## Dashboard and desktop shell
 - [x] Add responsive clean dashboard based on the supplied visual reference
-- [x] Add navigation, search, filters, sorting, and preview-only file/folder interactions
-- [x] Document demo-mode limitations clearly
+- [x] Add navigation, search, filters, sorting, and preview-only browser interactions
+- [x] Add hardened Electron BrowserWindow and minimal context-isolated preload
+- [x] Add desktop Telegram sign-in prompts for phone code, 2FA password, and email verification
+- [x] Add encrypted local session/credential storage through injected OS safeStorage
+- [x] Add Telegram dialog selection and source-chat file listing UI
+- [ ] Verify Electron safeStorage behavior on Windows 11
 
 ## Phase 1 — Provider-neutral core
 - [x] Define provider interface and byte-range contract
 - [x] Implement bounded in-memory LRU range cache
 - [x] Add deterministic mock provider
 - [x] Add unit tests for range reads, EOF, eviction, invalid ranges, and missing files
-- [ ] Run tests in GitHub Actions and fix any failures
-- [ ] Add persistent bounded disk cache with safe atomic writes
+- [x] Add dashboard inline-script syntax regression test
+- [ ] Verify all current tests in Windows and Linux CI
+- [ ] Add persistent bounded disk cache only if real workloads require it
 
 ## Phase 2 — Telegram provider
-- [x] Implement a source-chat-scoped Telegram provider adapter
+- [x] Implement source-chat-scoped Telegram provider adapter
 - [x] Implement chunk-based reads through teleproto iterDownload
 - [x] Add fake-client tests for listing and range reads
-- [ ] Verify Telegram adapter against a user-owned test account
-- [ ] Add secure sign-in and local session protection
+- [x] Add desktop account login and encrypted session persistence code
+- [ ] Verify Telegram adapter and authentication against a user-owned test account
 - [ ] Add bounded indexing, pagination, and refresh handling
-- [ ] Add retry, throttling, and integrity handling
+- [ ] Add robust retry, throttling, and integrity handling
 - [ ] Add upload and metadata-safe file management
 
 ## Phase 3 — Windows virtual drive
