@@ -5,7 +5,7 @@
 - Windows 11 x64 first.
 - Electron desktop shell for the dashboard and settings.
 - Node.js core with provider-neutral storage interfaces.
-- WinFsp candidate for the Windows drive-letter mount, subject to license review.
+- Dokan/Dokany for the Windows drive-letter mount.
 - Infinity Player integration after stable streaming support exists.
 
 ## Components
@@ -25,7 +25,7 @@ OVDT-DRIVE
 │   ├── Mock provider (tests)
 │   └── Telegram MTProto provider (one configured chat per root)
 └── Windows filesystem adapter (planned)
-    └── WinFsp candidate; maps remote objects to a drive letter
+    └── DokanNet + Dokany driver; maps remote objects to a drive letter
 ```
 
 ## Current implementation
@@ -45,7 +45,7 @@ OVDT-DRIVE
 4. Use bounded, configurable cache. Zero local buffering is not a realistic streaming promise.
 5. Support read-only mounting first. Add writes only after conflict handling, retries, and integrity tests.
 6. Never expose API credentials or session strings to the renderer.
-7. Complete WinFsp licensing review before packaging a proprietary application.
+7. Follow DokanNet MIT and Dokany LGPL notice/source obligations before distribution.
 
 ## Remaining implementation sequence
 
