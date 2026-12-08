@@ -158,6 +158,26 @@ app.whenReady().then(async () => {
 
 
 
+
+  ipcMain.handle("telegram:delete-file", async (event, fileId) => {
+    assertMainWindow(event);
+    if (!telegramClient || !activeTelegramProvider || !activeChatEntity) throw new Error("Connect Telegram and select a storage chat first.");
+    if (driveProcess && driveProcess.exitCode === null) throw new Error("Unmount the Windows drive before deleting a Telegram file.");
+    if (uploadInProgress) throw new Error("Wait for the current upload to finish before deleting a file.");
+    if (typeof fileId !== "string" || !fileId.startsWith("tgmsg:")) throw new Error("Invalid Telegram file identifier.");
+    const separator = fileId.lastIndexOf(":");
+    const sourceChatKey = decodeURIComponent(fileId.slice(6, separator));
+    const messageId = Number(fileId.slice(separator + 1));
+    if (sourceChatKey !== selectedChatKey || !Number.isSafeInteger(messageId) || messageId <= 0) {
+      throw new Error("This file does not belong to the currently selected Telegram chat.");
+    }
+    const entry = await activeTelegramProvider.stat(fileId);
+    if (entry.canDelete !== true) throw new Error("Only files sent by your own Telegram account can be deleted here.");
+    await telegramClient.deleteMessages(activeChatEntity, [messageId], { revoke: true });
+    const entries = await activeTelegramProvider.list();
+    return { entries };
+  });
+
   ipcMain.handle("telegram:disconnect", async event => {
     assertMainWindow(event);
     if (driveProcess && driveProcess.exitCode === null) throw new Error("Unmount the Windows drive before disconnecting Telegram.");
