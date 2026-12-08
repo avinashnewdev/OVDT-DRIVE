@@ -39,5 +39,7 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
+      - name: Run offline range-streaming regression sandbox
+        run: dotnet run --project src/OVDT.Sandbox/OVDT.Sandbox.csproj -c Release
       - name: Build Dokan filesystem adapter
         run: dotnet build windows/OVDT.DriveFs/OVDT.DriveFs.csproj -c Release -r win-x64
