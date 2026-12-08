@@ -49,7 +49,8 @@
 - [x] Upload with progress to selected Telegram chat
 - [ ] Interrupted-transfer recovery and retry-safe uploads
 - [ ] Folder model (Telegram chat-backed virtual folders)
-- [ ] Rename and delete with explicit confirmation
+- [x] Delete messages sent by the signed-in account only, with explicit confirmation
+- [ ] Rename and delete messages not owned by the signed-in account
 - [ ] Conflict and interrupted-transfer handling
 
 ## Phase 5 — Media and Infinity Player
