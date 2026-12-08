@@ -5,5 +5,11 @@
   "description": "Provider-neutral core for OVDT-DRIVE",
   "type": "module",
   "engines": { "node": ">=20" },
-  "scripts": { "test": "node --test", "test:watch": "node --test --watch" }
+  "dependencies": {
+    "teleproto": "1.236.0"
+  },
+  "scripts": {
+    "test": "node --test",
+    "test:watch": "node --test --watch"
+  }
 }
