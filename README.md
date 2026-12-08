@@ -8,7 +8,7 @@ OVDT-DRIVE is being built to let Windows users browse cloud files through a driv
 
 **Implemented foundations:** responsive dashboard, hardened Electron desktop shell, provider-neutral range cache, Telegram MTProto sign-in, encrypted local session store, chat selection, remote file listing, file upload with progress, authenticated loopback range bridge, .NET 8 read-only Dokan adapter, and mount/unmount controls.
 
-**Still in development:** real-account verification, Windows build/runtime testing, robust indexing/pagination, retry and transfer recovery, virtual folders, rename/delete, and Infinity Player integration. This is not a production release.
+**Still in development:** real-account verification, Windows build/runtime testing, robust indexing/pagination, retry and transfer recovery, virtual folders, rename, and Infinity Player integration. This is not a production release.
 
 The GitHub Pages preview demonstrates the design only:
 - [Open the browser dashboard preview](https://avinashnewdev.github.io/OVDT-DRIVE/)
