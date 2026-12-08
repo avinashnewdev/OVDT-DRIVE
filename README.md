@@ -36,7 +36,7 @@ To create the Windows installer and portable build locally, run:
 npm run build:win
 ```
 
-The installer does not currently bundle or install the Dokany driver.
+The installer does not currently bundle or install the Dokany driver. OVDT-DRIVE builds are not code-signed yet, so Windows may show an unknown-publisher/SmartScreen warning. Do not disable SmartScreen; wait for a signed release and verify the published SHA-256 checksums.
 
 ## Design direction
 
