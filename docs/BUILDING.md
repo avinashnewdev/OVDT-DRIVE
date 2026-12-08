@@ -22,7 +22,7 @@ npm start
 
 The first command runs the offline range-streaming and LRU-cache regression checks. The app then opens the dashboard. Choose **Connect Telegram**, enter your own API ID, API Hash, and phone number, then complete the in-app login-code / 2-step verification prompts. API credentials are available from [my.telegram.org](https://my.telegram.org).
 
-After login, choose a Telegram chat or channel as the storage root. The app lists document/media messages and supports uploading selected files to that chat.
+After login, choose a Telegram chat or channel as the storage root. The app lists document/media messages and supports uploading selected files to that chat. Use **Download** on a file to stream it to a local path you choose; this is an explicit full download for offline use, separate from virtual-drive streaming.
 
 ## Mount the read-only virtual drive
 
@@ -42,7 +42,7 @@ Artifacts are written to `release/`. The current installer does not bundle the D
 
 - The browser/GitHub Pages preview is design-only and cannot sign in to Telegram.
 - Telegram chats are file collections, not native folder trees.
-- Uploads are Telegram messages. The app can delete only messages sent by the signed-in account after confirmation. Rename and virtual folders are not implemented.
+- Uploads are Telegram messages. Manual downloads stream directly to a temporary file beside the selected destination and rename it into place only after size verification. The app can delete only messages sent by the signed-in account after confirmation. Rename and virtual folders are not implemented.
 - The mounted drive is read-only. Do not expect drag/drop writes into the drive.
 - The project is experimental and has not completed real-account or Windows 11 integration testing.
 - Maintain an independent backup for important data. Telegram cloud storage is not an end-to-end encrypted backup service.
