@@ -22,6 +22,7 @@ Requires Node.js 22 or newer and npm:
 
 ```powershell
 npm install
+npm run build:drivefs
 npm start
 ```
 
