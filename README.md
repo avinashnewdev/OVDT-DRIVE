@@ -32,9 +32,9 @@ The app lets you choose a Telegram chat/channel, list document/media messages, a
 
 To create the Windows installer and portable build locally, run:
 
-\`\`\`powershell
+```powershell
 npm run build:win
-\`\`\`
+```
 
 The installer does not currently bundle or install the Dokany driver.
 
