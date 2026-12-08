@@ -282,7 +282,20 @@ internal static class Program
 
             using var instance = builder.Build(fileSystem);
             Console.WriteLine("READY:" + config.MountPoint);
-            await instance.WaitForFileSystemClosedAsync(uint.MaxValue);
+            var waitForUnmount = instance.WaitForFileSystemClosedAsync(uint.MaxValue);
+            while (!waitForUnmount.IsCompleted)
+            {
+                var commandTask = Console.In.ReadLineAsync();
+                var completed = await Task.WhenAny(waitForUnmount, commandTask);
+                if (completed == waitForUnmount) break;
+                var command = await commandTask;
+                if (command is null || command.Equals("UNMOUNT", StringComparison.OrdinalIgnoreCase))
+                {
+                    dokan.RemoveMountPoint(config.MountPoint);
+                    break;
+                }
+            }
+            await waitForUnmount;
             Console.WriteLine("UNMOUNTED:" + config.MountPoint);
             return 0;
         }
