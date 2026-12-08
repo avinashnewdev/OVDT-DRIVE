@@ -11,7 +11,11 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -21,5 +25,7 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Check desktop scripts
+        run: node --check desktop/main.cjs && node --check desktop/preload.cjs
       - name: Run tests
         run: npm test
