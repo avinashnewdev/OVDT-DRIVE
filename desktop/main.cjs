@@ -175,6 +175,7 @@ app.whenReady().then(async () => {
   ipcMain.handle("telegram:select-chat", async (event, chatKey) => {
     assertMainWindow(event);
     if (!telegramClient) throw new Error("Connect Telegram first.");
+    if (driveProcess && driveProcess.exitCode === null) throw new Error("Unmount the Windows drive before switching Telegram storage chats.");
     const entity = telegramDialogs.get(String(chatKey));
     if (!entity) throw new Error("That Telegram chat is no longer available. Refresh the chat list.");
     const [{ TelegramProvider }, { RangeCache }] = await Promise.all([
@@ -335,12 +336,31 @@ app.whenReady().then(async () => {
   });
 });
 
-app.on("before-quit", () => {
+let shutdownInProgress = false;
+app.on("before-quit", event => {
+  if (shutdownInProgress) return;
+  event.preventDefault();
+  shutdownInProgress = true;
   for (const pending of pendingAuthPrompts.values()) pending.reject(new Error("App is closing"));
   pendingAuthPrompts.clear();
-  if (driveProcess) driveProcess.kill();
-  if (localBridge) void localBridge.close();
-  if (telegramClient) void telegramClient.disconnect();
+
+  void (async () => {
+    const child = driveProcess;
+    if (child && child.exitCode === null) {
+      await new Promise(resolve => {
+        child.once("exit", resolve);
+        try { child.stdin.write("UNMOUNT\\n"); } catch {}
+        setTimeout(() => {
+          if (driveProcess === child && child.exitCode === null) child.kill();
+        }, 5000).unref();
+      });
+    }
+    const tasks = [];
+    if (localBridge) tasks.push(localBridge.close());
+    if (telegramClient) tasks.push(telegramClient.disconnect());
+    await Promise.allSettled(tasks);
+    app.exit(0);
+  })();
 });
 
 app.on("window-all-closed", () => {
