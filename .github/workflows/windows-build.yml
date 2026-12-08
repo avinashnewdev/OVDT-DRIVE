@@ -37,6 +37,8 @@ jobs:
           node --check desktop/preload.cjs
       - name: Run tests
         run: npm test
+      - name: Run offline range-streaming regression sandbox
+        run: dotnet run --project src/OVDT.Sandbox/OVDT.Sandbox.csproj -c Release
       - name: Build Windows installer and portable app
         run: npm run build:win
       - name: Generate SHA-256 checksums
