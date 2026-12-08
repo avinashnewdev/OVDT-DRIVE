@@ -6,8 +6,12 @@
   "description": "Windows cloud virtual drive with a Telegram-backed provider",
   "type": "module",
   "main": "desktop/main.cjs",
-  "engines": { "node": ">=22.12.0" },
-  "dependencies": { "teleproto": "1.236.0" },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {
+    "teleproto": "1.236.0"
+  },
   "devDependencies": {
     "electron": "45.6.1",
     "electron-builder": "26.18.1"
@@ -16,13 +20,16 @@
     "start": "electron .",
     "test": "node --test",
     "test:watch": "node --test --watch",
-    "build:win": "electron-builder --win nsis portable"
+    "build:win": "npm run build:drivefs && electron-builder --win nsis portable",
+    "build:drivefs": "dotnet publish windows/OVDT.DriveFs/OVDT.DriveFs.csproj -c Release -r win-x64 -o windows/OVDT.DriveFs/publish"
   },
   "build": {
     "appId": "com.avinashnewdev.ovdtdrive",
     "productName": "OVDT-DRIVE",
     "asar": true,
-    "directories": { "output": "release" },
+    "directories": {
+      "output": "release"
+    },
     "files": [
       "index.html",
       "desktop/**/*",
@@ -31,7 +38,10 @@
       "node_modules/**/*"
     ],
     "win": {
-      "target": ["nsis", "portable"],
+      "target": [
+        "nsis",
+        "portable"
+      ],
       "artifactName": "${productName}-${version}-${arch}.${ext}"
     },
     "nsis": {
@@ -40,6 +50,15 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "deleteAppDataOnUninstall": false
-    }
+    },
+    "extraResources": [
+      {
+        "from": "windows/OVDT.DriveFs/publish",
+        "to": "drivefs",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ]
   }
 }
