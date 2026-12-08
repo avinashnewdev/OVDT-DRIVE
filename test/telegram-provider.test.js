@@ -35,12 +35,14 @@ function fakeClient(messages) {
 test("lists only file messages and builds stable source-scoped IDs", async () => {
   const bytes = new TextEncoder().encode("video");
   const message = makeMessage(42, bytes, "movie.mp4");
+  message.out = true;
   message._bytes = bytes;
   const provider = new TelegramProvider(fakeClient([message]), { chat: "my-channel", chatKey: "my-channel" });
   const [entry] = await provider.list();
   assert.equal(entry.name, "movie.mp4");
   assert.equal(entry.size, 5);
   assert.equal(entry.id, "tgmsg:my-channel:42");
+  assert.equal(entry.canDelete, true);
 });
 
 test("reads a requested byte range without requesting the full file", async () => {
