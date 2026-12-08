@@ -31,8 +31,6 @@ jobs:
           node --check desktop/preload.cjs
       - name: Run tests
         run: npm test
-      - name: Publish self-contained Dokan filesystem engine
-        run: dotnet publish windows/OVDT.DriveFs/OVDT.DriveFs.csproj -c Release -r win-x64 -o windows/OVDT.DriveFs/publish
       - name: Build Windows installer and portable app
         run: npm run build:win
       - name: Upload Windows build artifacts
