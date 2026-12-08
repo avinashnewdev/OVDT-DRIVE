@@ -52,7 +52,7 @@ Warm light-grey workspace, graphite sidebar, white rounded cards, coral accent, 
 - A virtual drive still needs some local buffering. Zero local disk usage is not a realistic promise.
 - Provider/account limits, bandwidth, and service changes apply; this is not guaranteed unlimited or permanent backup storage.
 
-See [Third-party notices](THIRD_PARTY_NOTICES.md), [Architecture](docs/ARCHITECTURE.md), [Technical decisions](docs/TECHNICAL_DECISIONS.md), [Session security](docs/SESSION_SECURITY.md), [Security](docs/SECURITY.md), and [Roadmap](docs/ROADMAP.md).
+See [Windows build guide](docs/BUILDING.md), [Third-party notices](THIRD_PARTY_NOTICES.md), [Architecture](docs/ARCHITECTURE.md), [Technical decisions](docs/TECHNICAL_DECISIONS.md), [Session security](docs/SESSION_SECURITY.md), [Security](docs/SECURITY.md), and [Roadmap](docs/ROADMAP.md).
 
 ## Development roadmap
 
