@@ -98,7 +98,7 @@ document.getElementById('uploadBtn').onclick=async()=>{
     if(!status.connected){say('Connect Telegram and choose a storage chat before uploading.');return;}
     const result=await window.ovdtDrive.uploadFiles();
     if(result.cancelled)return;
-    files=mapTelegramEntries(result.entries);render();
+    files=mapTelegramEntries(result.entries);render();updateStorageStats(result.entries);
     document.querySelector('#page-drive .subtitle').textContent='All your files, in one simple space.';
     say('Upload complete. '+files.length+' files are now listed.');
   }catch(error){say(error.message||'Telegram upload failed.');}
@@ -161,6 +161,14 @@ async function openTelegramChatPicker(){
     note.textContent=dialogs.length+' chats available. Select the chat where your files are stored.';
   }catch(error){select.innerHTML='<option value="">Could not load chats</option>';note.textContent=error.message||'Could not load Telegram chats.';}
 }
+function updateStorageStats(entries){
+  const totalBytes=entries.reduce((sum,entry)=>sum+Number(entry.size||0),0);
+  document.querySelector('.storage .big').textContent=formatBytes(totalBytes);
+  const storageTexts=document.querySelectorAll('.storage .muted');
+  storageTexts[0].textContent='Total size of indexed files in this selected Telegram chat.';
+  storageTexts[1].textContent='Telegram quota is not reported here.';
+  document.querySelector('.storage .bar').hidden=true;
+}
 function mapTelegramEntries(remote){
   return remote.map(entry=>{
     const mime=entry.mimeType||'application/octet-stream';
@@ -180,12 +188,7 @@ async function selectTelegramStorageChat(){
     document.getElementById('crumbName').textContent='My Drive';
     document.querySelector('.quick-panel').style.display='none';
     document.querySelector('.content-grid').style.gridTemplateColumns='1fr';
-    const totalBytes=remote.reduce((sum,entry)=>sum+Number(entry.size||0),0);
-    document.querySelector('.storage .big').textContent=formatBytes(totalBytes);
-    const storageTexts=document.querySelectorAll('.storage .muted');
-    storageTexts[0].textContent='Total size of indexed files in this selected Telegram chat.';
-    storageTexts[1].textContent='Telegram quota is not reported here.';
-    document.querySelector('.storage .bar').hidden=true;
+    updateStorageStats(remote);
     say('Loaded '+files.length+' files from Telegram.');
   }catch(error){say(error.message||'Could not load Telegram files.');}
   finally{choose.disabled=false;choose.textContent='Use this chat';}
