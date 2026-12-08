@@ -19,12 +19,18 @@ Implementation notes:
 
 ## Windows virtual filesystem
 
-WinFsp is the leading candidate for a Windows drive-letter mount. Its user-mode filesystem architecture avoids writing a kernel driver from scratch and supports Windows 11.
+Use **Dokan / Dokany** for the Windows drive-letter mount.
 
-Licensing gate:
-- WinFsp is GPLv3 with a special exception for Free/Libre and Open Source Software; a commercial license is also offered.
-- Before shipping a proprietary/closed-source OVDT-DRIVE installer, complete a legal/license review and obtain the appropriate permission if required.
-- Do not bundle or redistribute WinFsp until its current installer and redistribution terms have been reviewed.
+Reasons:
+- Dokany supports Windows 11 and provides a user-mode filesystem API backed by its installed driver.
+- DokanNet is the .NET wrapper; its NuGet package targets .NET 8 and is MIT-licensed.
+- The Dokany driver and core libraries are LGPL-licensed, which is more suitable for a closed-source desktop app than WinFsp's GPLv3/commercial-license model, provided LGPL obligations are followed.
+
+Licensing and distribution:
+- Keep DokanNet dynamically linked as a normal NuGet dependency.
+- Include required MIT/LGPL notices and provide the corresponding LGPL source/replacement rights when distributing the driver/runtime.
+- The current OVDT build does not bundle the Dokany driver installer. Users must install the official signed Dokany runtime separately.
+- Review the exact release assets and licenses again before packaging any third-party installer.
 
 ## Cache and streaming
 
@@ -37,4 +43,4 @@ Licensing gate:
 
 - Unit tests use a deterministic mock provider and a fake Telegram client.
 - Live Telegram integration tests require a user-owned test account and locally supplied credentials; never place those credentials in CI or Git.
-- Windows mount tests must run on Windows with WinFsp installed. Linux CI cannot prove Windows filesystem correctness.
+- Windows mount tests must run on Windows with the Dokany runtime installed. Linux CI cannot prove Windows filesystem correctness.
