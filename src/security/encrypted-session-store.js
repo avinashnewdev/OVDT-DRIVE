@@ -1,5 +1,6 @@
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
+import { randomUUID } from "node:crypto";
 
 /**
  * Stores a teleproto StringSession value using an injected OS-backed crypto
@@ -31,7 +32,7 @@ export class EncryptedSessionStore {
       throw new Error("safeStorage returned invalid encrypted session data");
     }
     const directory = dirname(this.#filePath);
-    const temporaryPath = this.#filePath + ".tmp";
+    const temporaryPath = this.#filePath + "." + randomUUID() + ".tmp";
     await mkdir(directory, { recursive: true });
     try {
       await writeFile(temporaryPath, encrypted, { mode: 0o600, flag: "w" });
