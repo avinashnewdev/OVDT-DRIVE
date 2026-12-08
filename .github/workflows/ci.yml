@@ -29,3 +29,15 @@ jobs:
         run: node --check desktop/main.cjs && node --check desktop/preload.cjs
       - name: Run tests
         run: npm test
+
+  dotnet-build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build Dokan filesystem adapter
+        run: dotnet build windows/OVDT.DriveFs/OVDT.DriveFs.csproj -c Release -r win-x64
