@@ -35,12 +35,12 @@
 - [ ] Add upload and metadata-safe file management
 
 ## Phase 3 — Windows virtual drive
-- [ ] Complete WinFsp licensing and packaging review
-- [ ] Implement Windows filesystem adapter
-- [ ] Mount/unmount lifecycle and drive-letter selection
-- [ ] Read-only filesystem operations and correct EOF semantics
-- [ ] Drive-letter and error handling
-- [ ] Windows 11 test matrix
+- [x] Select DokanNet (MIT) + Dokany driver (LGPL) after license review
+- [x] Add .NET 8 read-only Dokan filesystem adapter backed by authenticated range bridge
+- [ ] Build and package the Dokan adapter in the Windows installer
+- [ ] Add Electron mount/unmount lifecycle and drive-letter selection
+- [ ] Verify read-only filesystem operations and correct EOF semantics
+- [ ] Install/test Dokany runtime on Windows 11
 
 ## Phase 4 — File management
 - [ ] Upload with progress and interrupted-transfer recovery
