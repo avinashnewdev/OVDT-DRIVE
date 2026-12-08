@@ -257,9 +257,9 @@ app.whenReady().then(async () => {
     if (process.platform !== "win32") throw new Error("Windows drive mounting is available only on Windows 11.");
     if (!localBridge) throw new Error("Connect Telegram and select a storage chat first.");
     if (driveProcess && driveProcess.exitCode === null) throw new Error("OVDT-DRIVE is already mounting or mounted.");
-    const letter = String(requestedLetter || "Z").replace(/[:\\\\]/g, "").toUpperCase();
+    const letter = String(requestedLetter || "Z").replace(/[:\\]/g, "").toUpperCase();
     if (!/^[D-Z]$/.test(letter)) throw new Error("Choose an unused drive letter from D: to Z: (C: is reserved for Windows).");
-    const mountPoint = letter + ":\\\\";
+    const mountPoint = letter + ":\\";
     const executable = app.isPackaged
       ? path.join(process.resourcesPath, "drivefs", "OVDT.DriveFs.exe")
       : path.join(__dirname, "..", "windows", "OVDT.DriveFs", "publish", "OVDT.DriveFs.exe");
@@ -273,7 +273,7 @@ app.whenReady().then(async () => {
     let stdoutBuffer = "";
     child.stdout.on("data", chunk => {
       stdoutBuffer += chunk.toString();
-      const lines = stdoutBuffer.split(/\\r?\\n/);
+      const lines = stdoutBuffer.split(/\r?\n/);
       stdoutBuffer = lines.pop() || "";
       for (const line of lines) {
         if (line.startsWith("READY:") || line.startsWith("MOUNTED:")) {
@@ -297,7 +297,7 @@ app.whenReady().then(async () => {
         mainWindow.webContents.send("ovdt:drive-status", { mounted: false, mountPoint, exitCode: code, signal });
       }
     });
-    child.stdin.write(JSON.stringify({ url: localBridge.url, token: localBridge.token, mountPoint }) + "\\n");
+    child.stdin.write(JSON.stringify({ url: localBridge.url, token: localBridge.token, mountPoint }) + "\n");
     return { starting: true, mountPoint };
   });
 
