@@ -39,6 +39,7 @@ export class TelegramProvider extends StorageProvider {
   #chatKey;
   #maxMessages;
   #requestSize;
+  #messageCache = new Map();
 
   constructor(client, { chat, chatKey = String(chat), maxMessages = 5000, requestSize = DEFAULT_REQUEST_SIZE } = {}) {
     super();
@@ -90,18 +91,26 @@ export class TelegramProvider extends StorageProvider {
 
   async list(_parentId = null, { signal } = {}) {
     const entries = [];
+    this.#messageCache.clear();
     for await (const message of this.#client.iterMessages(this.#chat, { limit: this.#maxMessages })) {
       if (signal?.aborted) throw signal.reason ?? new Error("Listing aborted");
       const entry = this.#toEntry(message);
-      if (entry) entries.push(entry);
+      if (entry) {
+        entries.push(entry);
+        this.#messageCache.set(entry.id, message);
+      }
     }
     return entries;
   }
 
   async stat(id) {
     const messageId = this.#parseId(id);
-    const result = await this.#client.getMessages(this.#chat, { ids: messageId });
-    const message = result?.[0];
+    let message = this.#messageCache.get(id);
+    if (!message) {
+      const result = await this.#client.getMessages(this.#chat, { ids: messageId });
+      message = result?.[0];
+      if (message) this.#messageCache.set(id, message);
+    }
     const entry = message && this.#toEntry(message);
     if (!entry) throw new Error("Telegram file message not found");
     return entry;
@@ -110,8 +119,12 @@ export class TelegramProvider extends StorageProvider {
   async readRange(id, offset, length, { signal } = {}) {
     validateRange(offset, length);
     const messageId = this.#parseId(id);
-    const result = await this.#client.getMessages(this.#chat, { ids: messageId });
-    const message = result?.[0];
+    let message = this.#messageCache.get(id);
+    if (!message) {
+      const result = await this.#client.getMessages(this.#chat, { ids: messageId });
+      message = result?.[0];
+      if (message) this.#messageCache.set(id, message);
+    }
     const entry = message && this.#toEntry(message);
     if (!entry) throw new Error("Telegram file message not found");
     if (offset >= entry.size) {
