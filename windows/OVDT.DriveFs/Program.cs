@@ -15,6 +15,7 @@ internal sealed class OvdTFileSystem : IDokanOperations
     private readonly object _sync = new();
     private Dictionary<string, RemoteEntry> _byName = new(StringComparer.OrdinalIgnoreCase);
     private DateTime _lastRefreshUtc = DateTime.MinValue;
+    public string? ActualMountPoint { get; private set; }
 
     public OvdTFileSystem(string baseUrl, string token)
     {
@@ -221,6 +222,7 @@ internal sealed class OvdTFileSystem : IDokanOperations
     public NtStatus Mounted(string mountPoint, IDokanFileInfo info)
     {
         Refresh(force: true);
+        ActualMountPoint = mountPoint;
         Console.WriteLine("MOUNTED:" + mountPoint);
         return NtStatus.Success;
     }
@@ -291,7 +293,7 @@ internal static class Program
                 var command = await commandTask;
                 if (command is null || command.Equals("UNMOUNT", StringComparison.OrdinalIgnoreCase))
                 {
-                    dokan.RemoveMountPoint(config.MountPoint);
+                    dokan.RemoveMountPoint(fileSystem.ActualMountPoint ?? config.MountPoint);
                     break;
                 }
             }
