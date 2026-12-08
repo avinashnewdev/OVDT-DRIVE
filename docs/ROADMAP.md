@@ -37,7 +37,8 @@
 - [ ] Test uploads on a real account and add interrupted-transfer recovery
 
 ## Phase 3 — Windows virtual drive
-- [x] Select DokanNet (MIT) + Dokany driver (LGPL) after license review
+- [x] Select DokanNet 2.3.0.3 (MIT) + Dokany 2.3.1.1000 driver (LGPL)
+- [x] Include third-party license notices and keep DokanNet DLL replaceable
 - [x] Add .NET 8 read-only Dokan filesystem adapter backed by authenticated range bridge
 - [ ] Build and package the Dokan adapter in the Windows installer
 - [x] Add Electron mount/unmount lifecycle and drive-letter selection IPC and UI
