@@ -272,14 +272,13 @@ app.whenReady().then(async () => {
           file: filePath,
           forceDocument: true,
           workers: 2,
-          progressCallback: (transferred, total) => {
+          progressCallback: progress => {
             if (mainWindow && !mainWindow.isDestroyed()) {
               mainWindow.webContents.send("ovdt:telegram-upload-progress", {
                 fileName,
                 fileIndex: index + 1,
                 totalFiles,
-                transferred: String(transferred),
-                total: String(total)
+                progress: Number(progress)
               });
             }
           }
