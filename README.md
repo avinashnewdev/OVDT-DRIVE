@@ -28,7 +28,7 @@ npm start
 
 In the desktop app, choose **Connect Telegram** and enter your own API ID, API Hash, and phone number. Get API credentials from [my.telegram.org](https://my.telegram.org). Telegram login codes and 2-step verification prompts are entered in the app. Do not send credentials, OTPs, or session strings to anyone.
 
-The app currently lets you choose a Telegram chat/channel, list document/media messages, and upload files to that selected chat. A read-only Dokan filesystem adapter and authenticated local range bridge are now in the repository; Electron mount/unmount integration and Windows 11 runtime testing are still pending. Install the official Dokany runtime separately before mounting.
+The app currently lets you choose a Telegram chat/channel, list document/media messages, and upload files to that selected chat. A read-only Dokan filesystem adapter, authenticated local range bridge, and Electron mount/unmount controls are now in the repository. Windows packaging, compilation, and real Windows 11 mount testing are still pending. Install the official [Dokany runtime](https://github.com/dokan-dev/dokany/releases) separately before mounting.
 
 ## Design direction
 
