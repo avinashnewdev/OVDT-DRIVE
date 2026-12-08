@@ -247,8 +247,7 @@ document.getElementById('mountBtn').onclick=async()=>{
 };
 
 window.ovdtDrive?.onUploadProgress?.(progress=>{
-  const total=Number(progress.total),transferred=Number(progress.transferred);
-  const percent=total>0?Math.min(100,Math.floor(transferred/total*100)):0;
+  const percent=Math.min(100,Math.max(0,Math.floor(Number(progress.progress||0)*100)));
   document.querySelector('#page-drive .subtitle').textContent='Uploading '+progress.fileName+' · '+percent+'% ('+progress.fileIndex+'/'+progress.totalFiles+')';
 });
 window.ovdtDrive?.onAuthPrompt?.(payload=>{
