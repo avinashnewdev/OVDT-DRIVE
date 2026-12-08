@@ -41,7 +41,7 @@ Artifacts are written to `release/`. The current installer does not bundle the D
 
 - The browser/GitHub Pages preview is design-only and cannot sign in to Telegram.
 - Telegram chats are file collections, not native folder trees.
-- Uploads are Telegram messages. Rename/delete and virtual folders are not implemented.
+- Uploads are Telegram messages. The app can delete only messages sent by the signed-in account after confirmation. Rename and virtual folders are not implemented.
 - The mounted drive is read-only. Do not expect drag/drop writes into the drive.
 - The project is experimental and has not completed real-account or Windows 11 integration testing.
 - Maintain an independent backup for important data. Telegram cloud storage is not an end-to-end encrypted backup service.
