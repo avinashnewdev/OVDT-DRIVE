@@ -249,7 +249,7 @@ app.whenReady().then(async () => {
     assertMainWindow(event);
     if (!telegramClient || !activeTelegramProvider || !activeChatEntity) throw new Error("Connect Telegram and select a storage chat first.");
     if (driveProcess && driveProcess.exitCode === null) throw new Error("Unmount the Windows drive before deleting a Telegram file.");
-    if (transferInProgress) throw new Error("Wait for the current upload to finish before deleting a file.");
+    if (transferInProgress) throw new Error("Wait for the current transfer to finish before deleting a file.");
     if (typeof fileId !== "string" || !fileId.startsWith("tgmsg:")) throw new Error("Invalid Telegram file identifier.");
     const separator = fileId.lastIndexOf(":");
     const sourceChatKey = decodeURIComponent(fileId.slice(6, separator));
@@ -267,7 +267,7 @@ app.whenReady().then(async () => {
   ipcMain.handle("telegram:disconnect", async event => {
     assertMainWindow(event);
     if (driveProcess && driveProcess.exitCode === null) throw new Error("Unmount the Windows drive before disconnecting Telegram.");
-    if (transferInProgress) throw new Error("Wait for the current Telegram upload to finish before disconnecting.");
+    if (transferInProgress) throw new Error("Wait for the current Telegram transfer to finish before disconnecting.");
     if (localBridge) {
       await localBridge.close();
       localBridge = null;
@@ -305,7 +305,7 @@ app.whenReady().then(async () => {
     assertMainWindow(event);
     if (!telegramClient) throw new Error("Connect Telegram first.");
     if (driveProcess && driveProcess.exitCode === null) throw new Error("Unmount the Windows drive before switching Telegram storage chats.");
-    if (transferInProgress) throw new Error("Wait for the current Telegram upload to finish before switching chats.");
+    if (transferInProgress) throw new Error("Wait for the current Telegram transfer to finish before switching chats.");
     const entity = telegramDialogs.get(String(chatKey));
     if (!entity) throw new Error("That Telegram chat is no longer available. Refresh the chat list.");
     if (localBridge) {
@@ -342,7 +342,7 @@ app.whenReady().then(async () => {
   ipcMain.handle("telegram:upload-files", async event => {
     assertMainWindow(event);
     if (!telegramClient || !activeChatEntity || !activeTelegramProvider) throw new Error("Connect Telegram and select a storage chat first.");
-    if (transferInProgress) throw new Error("A Telegram upload is already in progress.");
+    if (transferInProgress) throw new Error("A Telegram transfer is already in progress.");
     beginTransfer();
     try {
       const selection = await dialog.showOpenDialog(mainWindow, {
