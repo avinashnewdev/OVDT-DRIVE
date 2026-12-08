@@ -126,28 +126,36 @@ internal sealed class OvdTFileSystem : IDokanOperations
     {
         bytesRead = 0;
         if (offset < 0 || info.IsDirectory) return info.IsDirectory ? NtStatus.FileIsADirectory : NtStatus.InvalidParameter;
-        var entry = info.Context as RemoteEntry;
-        if (entry is null && !TryGetEntry(fileName, out entry!)) return NtStatus.ObjectNameNotFound;
-        if (offset >= entry.Size || buffer.Length == 0) return NtStatus.Success;
-
-        var remaining = (int)Math.Min(buffer.Length, entry.Size - offset);
-        while (bytesRead < remaining)
+        try
         {
-            var count = Math.Min(MaxRangeBytes, remaining - bytesRead);
-            var start = offset + bytesRead;
-            using var request = new HttpRequestMessage(HttpMethod.Get,
-                _baseUrl + "/v1/files/" + Uri.EscapeDataString(entry.Id));
-            request.Headers.Range = new RangeHeaderValue(start, start + count - 1);
-            using var response = _http.Send(request, HttpCompletionOption.ResponseHeadersRead);
-            if (response.StatusCode != HttpStatusCode.PartialContent) return NtStatus.Unsuccessful;
-            var data = response.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult();
-            if (data.Length == 0) break;
-            if (data.Length > count) return NtStatus.Unsuccessful;
-            Buffer.BlockCopy(data, 0, buffer, bytesRead, data.Length);
-            bytesRead += data.Length;
-            if (data.Length < count) break;
+            var entry = info.Context as RemoteEntry;
+            if (entry is null && !TryGetEntry(fileName, out entry!)) return NtStatus.ObjectNameNotFound;
+            if (offset >= entry.Size || buffer.Length == 0) return NtStatus.Success;
+
+            var remaining = (int)Math.Min(buffer.Length, entry.Size - offset);
+            while (bytesRead < remaining)
+            {
+                var count = Math.Min(MaxRangeBytes, remaining - bytesRead);
+                var start = offset + bytesRead;
+                using var request = new HttpRequestMessage(HttpMethod.Get,
+                    _baseUrl + "/v1/files/" + Uri.EscapeDataString(entry.Id));
+                request.Headers.Range = new RangeHeaderValue(start, start + count - 1);
+                using var response = _http.Send(request, HttpCompletionOption.ResponseHeadersRead);
+                if (response.StatusCode != HttpStatusCode.PartialContent)
+                    return bytesRead > 0 ? NtStatus.Success : NtStatus.Unsuccessful;
+                var data = response.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult();
+                if (data.Length == 0) break;
+                if (data.Length > count) return bytesRead > 0 ? NtStatus.Success : NtStatus.Unsuccessful;
+                Buffer.BlockCopy(data, 0, buffer, bytesRead, data.Length);
+                bytesRead += data.Length;
+                if (data.Length < count) break;
+            }
+            return NtStatus.Success;
         }
-        return NtStatus.Success;
+        catch
+        {
+            return bytesRead > 0 ? NtStatus.Success : NtStatus.Unsuccessful;
+        }
     }
 
     public NtStatus WriteFile(string fileName, byte[] buffer, out int bytesWritten, long offset, IDokanFileInfo info)
@@ -162,26 +170,35 @@ internal sealed class OvdTFileSystem : IDokanOperations
             fileInfo = new FileInformation { FileName = fileName, Attributes = FileAttributes.Directory };
             return NtStatus.Success;
         }
-        var entry = info.Context as RemoteEntry;
-        if (entry is null && !TryGetEntry(fileName, out entry!))
-        { fileInfo = default; return NtStatus.ObjectNameNotFound; }
-        fileInfo = ToFileInformation(entry, fileName);
-        return NtStatus.Success;
+        try
+        {
+            var entry = info.Context as RemoteEntry;
+            if (entry is null && !TryGetEntry(fileName, out entry!))
+            { fileInfo = default; return NtStatus.ObjectNameNotFound; }
+            fileInfo = ToFileInformation(entry, fileName);
+            return NtStatus.Success;
+        }
+        catch { fileInfo = default; return NtStatus.Unsuccessful; }
     }
 
     public NtStatus FindFiles(string fileName, out IList<FileInformation> files, IDokanFileInfo info)
     {
-        Refresh();
-        files = NormalizePath(fileName).Length == 0
-            ? _byName.Values.OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase).Select(entry => ToFileInformation(entry)).ToList()
-            : new List<FileInformation>();
-        return NtStatus.Success;
+        try
+        {
+            Refresh();
+            files = NormalizePath(fileName).Length == 0
+                ? _byName.Values.OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase).Select(entry => ToFileInformation(entry)).ToList()
+                : new List<FileInformation>();
+            return NtStatus.Success;
+        }
+        catch { files = new List<FileInformation>(); return NtStatus.Unsuccessful; }
     }
 
     public NtStatus FindFilesWithPattern(string fileName, string searchPattern, out IList<FileInformation> files, IDokanFileInfo info)
     {
         var status = FindFiles(fileName, out var all, info);
-        files = all.Where(item => System.IO.Enumeration.FileSystemName.MatchesSimpleExpression(searchPattern, item.FileName, true)).ToList();
+        var pattern = string.IsNullOrWhiteSpace(searchPattern) ? "*" : searchPattern;
+        files = all.Where(item => System.IO.Enumeration.FileSystemName.MatchesSimpleExpression(pattern, item.FileName, true)).ToList();
         return status;
     }
 
@@ -197,11 +214,21 @@ internal sealed class OvdTFileSystem : IDokanOperations
 
     public NtStatus GetDiskFreeSpace(out long freeBytesAvailable, out long totalNumberOfBytes, out long totalNumberOfFreeBytes, IDokanFileInfo info)
     {
-        Refresh();
-        totalNumberOfBytes = _byName.Values.Sum(entry => entry.Size);
-        freeBytesAvailable = 0;
-        totalNumberOfFreeBytes = 0;
-        return NtStatus.Success;
+        try
+        {
+            Refresh();
+            totalNumberOfBytes = _byName.Values.Sum(entry => entry.Size);
+            freeBytesAvailable = 0;
+            totalNumberOfFreeBytes = 0;
+            return NtStatus.Success;
+        }
+        catch
+        {
+            freeBytesAvailable = 0;
+            totalNumberOfBytes = 0;
+            totalNumberOfFreeBytes = 0;
+            return NtStatus.Unsuccessful;
+        }
     }
 
     public NtStatus GetVolumeInformation(out string volumeLabel, out FileSystemFeatures features,
@@ -222,7 +249,8 @@ internal sealed class OvdTFileSystem : IDokanOperations
 
     public NtStatus Mounted(string mountPoint, IDokanFileInfo info)
     {
-        Refresh(force: true);
+        try { Refresh(force: true); }
+        catch { return NtStatus.Unsuccessful; }
         ActualMountPoint = mountPoint;
         Console.WriteLine("MOUNTED:" + mountPoint);
         return NtStatus.Success;
