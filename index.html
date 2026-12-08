@@ -30,7 +30,7 @@ table{width:100%;border-collapse:collapse;text-align:left}th{font-size:9px;color
 </nav><div class="side-bottom"><div class="plan"><strong>Cloud connection</strong><p>Connect your Telegram account to access your cloud files here.</p><button id="connectBtn">Connect Telegram</button></div><div class="profile"><div class="avatar">OD</div><div><b>Local workspace</b><small>Not connected</small></div></div></div></aside>
 <main><div class="top"><div class="crumb">Workspace <span style="padding:0 7px">/</span><b id="crumbName">My Drive</b></div><div class="top-right"><div class="search"><span>⌕</span><input id="search" placeholder="Search files and folders..."></div><button class="round-btn" id="helpBtn" title="About">?</button><div class="status"><i class="dot"></i> Demo mode</div></div></div>
 <section class="page active" id="page-drive"><div class="heading"><div><h1>My Drive</h1><div class="subtitle">All your files, in one simple space.</div></div><div class="actions"><button class="btn" id="newFolder">＋ New folder</button><button class="btn" id="mountBtn">Mount Drive</button><button class="btn primary" id="uploadBtn">↑ Upload files</button><input type="file" id="fileInput" multiple></div></div>
-<div class="stats"><div class="card storage"><div class="card-top"><span>STORAGE OVERVIEW</span><span>◉</span></div><div class="big">Connect to see storage</div><div class="muted">Your Telegram storage usage will appear here after setup.</div><div class="bar"><i style="width:0"></i></div><div class="muted">No account connected</div></div><div class="card"><div class="card-top"><span>FILES IN VIEW</span><span class="stat-icon">▧</span></div><div class="stat-num" id="fileCount">6</div><div class="stat-foot">Sample items in this preview</div></div><div class="card"><div class="card-top"><span>LOCAL CACHE</span><span class="stat-icon">◫</span></div><div class="stat-num">0 MB</div><div class="stat-foot">No cloud files cached</div></div></div>
+<div class="stats"><div class="card storage"><div class="card-top"><span>STORAGE OVERVIEW</span><span>◉</span></div><div class="big">Connect to see storage</div><div class="muted">Your Telegram storage usage will appear here after setup.</div><div class="bar"><i style="width:0"></i></div><div class="muted">No account connected</div></div><div class="card"><div class="card-top"><span>FILES IN VIEW</span><span class="stat-icon">▧</span></div><div class="stat-num" id="fileCount">6</div><div class="stat-foot">Sample items in this preview</div></div><div class="card"><div class="card-top"><span>RAM CACHE LIMIT</span><span class="stat-icon">◫</span></div><div class="stat-num">64 MB</div><div class="stat-foot">Bounded memory cache · no full-file disk copy</div></div></div>
 <div class="content-grid"><div class="section-card"><div class="section-head"><h2>Files & folders</h2><a id="sortBtn">Name ↑</a></div><div class="tabs"><button class="active" data-filter="all">All files</button><button data-filter="folders">Folders</button><button data-filter="media">Media</button><button data-filter="documents">Documents</button></div><table><thead><tr><th>NAME</th><th>TYPE</th><th>SIZE</th><th>MODIFIED</th></tr></thead><tbody id="fileRows"></tbody></table></div>
 <div class="quick-panel"><div class="section-card"><div class="section-head"><h2>Quick access</h2><a id="clearSearch">Clear</a></div><div class="quick"><div class="quick-item"><div class="fileicon folder">📁</div><div><b>Personal</b><small>Folder · Sample</small></div></div><div class="quick-item"><div class="fileicon video">▶</div><div><b>Videos</b><small>Folder · Sample</small></div></div><div class="quick-item"><div class="fileicon audio">♫</div><div><b>Music</b><small>Folder · Sample</small></div></div></div><div class="notice"><b>Preview workspace</b><br>Files shown here are sample data. Connect the provider in a future build to browse real Telegram files.</div></div>
 <div class="section-card activity"><div class="section-head"><h2>Activity</h2></div><div class="activity-row"><div class="bubble">✓</div><div><p>Workspace created</p><small>Just now</small></div></div><div class="activity-row"><div class="bubble">◌</div><div><p>Cloud provider not connected</p><small>Waiting for setup</small></div></div></div></div></div></section>
@@ -139,6 +139,14 @@ function setTelegramDisconnected(){
   document.getElementById('disconnectBtn').hidden=true;
   document.getElementById('telegramAccountStatus').textContent='Not connected · desktop sign-in required';
   document.getElementById('telegramAccountTag').textContent='Offline';
+  files=[...sample];filter='all';document.getElementById('search').value='';render();
+  document.querySelector('.quick-panel').style.display='';
+  document.querySelector('.content-grid').style.gridTemplateColumns='';
+  document.querySelector('.storage .big').textContent='Connect to see storage';
+  const storageTexts=document.querySelectorAll('.storage .muted');
+  storageTexts[0].textContent='Your Telegram storage usage will appear here after setup.';
+  storageTexts[1].textContent='No account connected';
+  document.querySelector('.storage .bar').hidden=false;
 }
 async function openTelegramChatPicker(){
   const modal=document.getElementById('telegramChatModal');
@@ -169,7 +177,16 @@ async function selectTelegramStorageChat(){
     files=mapTelegramEntries(remote);
     filter='all';document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.filter==='all'));
     document.getElementById('search').value='';render();document.getElementById('telegramChatModal').hidden=true;
-    document.getElementById('crumbName').textContent='My Drive';say('Loaded '+files.length+' files from Telegram.');
+    document.getElementById('crumbName').textContent='My Drive';
+    document.querySelector('.quick-panel').style.display='none';
+    document.querySelector('.content-grid').style.gridTemplateColumns='1fr';
+    const totalBytes=remote.reduce((sum,entry)=>sum+Number(entry.size||0),0);
+    document.querySelector('.storage .big').textContent=formatBytes(totalBytes);
+    const storageTexts=document.querySelectorAll('.storage .muted');
+    storageTexts[0].textContent='Total size of indexed files in this selected Telegram chat.';
+    storageTexts[1].textContent='Telegram quota is not reported here.';
+    document.querySelector('.storage .bar').hidden=true;
+    say('Loaded '+files.length+' files from Telegram.');
   }catch(error){say(error.message||'Could not load Telegram files.');}
   finally{choose.disabled=false;choose.textContent='Use this chat';}
 }
