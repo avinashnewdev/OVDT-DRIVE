@@ -5,8 +5,16 @@ ipcRenderer.on("ovdt:telegram-auth-prompt", (_event, payload) => {
   for (const listener of authPromptListeners) listener(payload);
 });
 const uploadProgressListeners = new Set();
+const driveStatusListeners = new Set();
+const driveErrorListeners = new Set();
 ipcRenderer.on("ovdt:telegram-upload-progress", (_event, payload) => {
   for (const listener of uploadProgressListeners) listener(payload);
+});
+ipcRenderer.on("ovdt:drive-status", (_event, payload) => {
+  for (const listener of driveStatusListeners) listener(payload);
+});
+ipcRenderer.on("ovdt:drive-error", (_event, payload) => {
+  for (const listener of driveErrorListeners) listener(payload);
 });
 
 // Expose only explicit, narrow operations. Never expose Node, raw IPC,
@@ -19,6 +27,19 @@ contextBridge.exposeInMainWorld("ovdtDrive", Object.freeze({
   selectTelegramChat: chatId => ipcRenderer.invoke("telegram:select-chat", chatId),
   readFileRange: request => ipcRenderer.invoke("telegram:read-range", request),
   uploadFiles: () => ipcRenderer.invoke("telegram:upload-files"),
+  mountDrive: driveLetter => ipcRenderer.invoke("drive:mount", driveLetter),
+  unmountDrive: () => ipcRenderer.invoke("drive:unmount"),
+  getDriveStatus: () => ipcRenderer.invoke("drive:status"),
+  onDriveStatus: callback => {
+    if (typeof callback !== "function") return () => {};
+    driveStatusListeners.add(callback);
+    return () => driveStatusListeners.delete(callback);
+  },
+  onDriveError: callback => {
+    if (typeof callback !== "function") return () => {};
+    driveErrorListeners.add(callback);
+    return () => driveErrorListeners.delete(callback);
+  },
   onUploadProgress: callback => {
     if (typeof callback !== "function") return () => {};
     uploadProgressListeners.add(callback);
