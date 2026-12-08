@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
@@ -12,7 +11,8 @@ internal sealed class LoopbackHttpProvider : ICloudStorageProvider, IDisposable
 {
     private readonly string _baseUrl;
     private readonly HttpClient _http;
-    private readonly ConcurrentDictionary<string, long> _fileSizes = new(StringComparer.Ordinal);
+    private readonly object _sizesLock = new();
+    private Dictionary<string, long> _fileSizes = new(StringComparer.Ordinal);
 
     public LoopbackHttpProvider(string baseUrl, string token)
     {
@@ -64,8 +64,7 @@ internal sealed class LoopbackHttpProvider : ICloudStorageProvider, IDisposable
             nextSizes[id] = size;
         }
 
-        _fileSizes.Clear();
-        foreach (var pair in nextSizes) _fileSizes[pair.Key] = pair.Value;
+        lock (_sizesLock) _fileSizes = nextSizes;
         return result;
     }
 
@@ -78,8 +77,12 @@ internal sealed class LoopbackHttpProvider : ICloudStorageProvider, IDisposable
         if (string.IsNullOrWhiteSpace(fileId)) throw new ArgumentException("A file ID is required.", nameof(fileId));
         if (offset < 0 || count <= 0 || offset > long.MaxValue - count)
             throw new ArgumentOutOfRangeException(nameof(offset));
-        if (!_fileSizes.TryGetValue(fileId, out var fileSize))
-            throw new FileNotFoundException("The file is not present in the current Telegram index.", fileId);
+        long fileSize;
+        lock (_sizesLock)
+        {
+            if (!_fileSizes.TryGetValue(fileId, out fileSize))
+                throw new FileNotFoundException("The file is not present in the current Telegram index.", fileId);
+        }
         if (offset + count > fileSize)
             throw new ArgumentOutOfRangeException(nameof(count), "The requested range exceeds the file length.");
 
