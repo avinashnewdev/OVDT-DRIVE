@@ -19,6 +19,8 @@ table{width:100%;border-collapse:collapse;text-align:left}th{font-size:9px;color
 .toast{position:fixed;bottom:25px;left:50%;transform:translate(-50%,20px);opacity:0;background:#252528;color:#fff;padding:12px 17px;border-radius:12px;font-size:11px;transition:.25s;pointer-events:none;z-index:10}.toast.show{opacity:1;transform:translate(-50%,0)}#fileInput{display:none}
 @media(max-width:1050px){.sidebar{width:205px}.content-grid{grid-template-columns:1fr}.quick-panel{display:none}.stats{grid-template-columns:1fr 1fr}.storage{grid-column:span 2}}
 @media(max-width:700px){body{padding:0;height:auto;min-height:100vh;overflow:auto}.app{min-height:100vh;height:auto;border-radius:0;display:block}.sidebar{width:100%;padding:13px 14px;display:block}.brand{padding:0 5px 12px}.brand small,.nav-label,.side-bottom{display:none}.nav{display:flex;overflow:auto}.nav button{padding:9px 11px;white-space:nowrap;font-size:11px}.nav button .ico{font-size:14px}.sidebar .nav-label{display:none}main{padding:21px 15px}.top{margin-bottom:22px}.search input{width:145px}.status{display:none}.heading{align-items:start;flex-direction:column}.stats{gap:9px}.card{padding:14px}.content-grid{display:block}.section-card{padding:14px;overflow:auto}.settings-grid{grid-template-columns:1fr}h1{font-size:24px}table{min-width:540px}}
+
+[hidden]{display:none!important}.modal-backdrop{position:fixed;inset:0;background:#18181bcc;display:grid;place-items:center;padding:18px;z-index:30}.modal-card{width:min(440px,100%);background:#fff;border-radius:22px;padding:25px;box-shadow:0 25px 80px #0004;position:relative}.modal-card h2{font-size:20px;letter-spacing:-.6px;margin:0 0 7px}.modal-card p{font-size:11px;line-height:1.6;color:var(--muted);margin:0 0 18px}.modal-card label{display:block;font-size:10px;font-weight:700;margin:13px 0;color:#52525b}.modal-card input{display:block;width:100%;margin-top:7px;padding:12px 13px;border:1px solid var(--line);border-radius:11px;background:#fafafa;font:500 12px inherit;outline:none}.modal-card input:focus{border-color:var(--accent);box-shadow:0 0 0 3px #ff5f3820}.modal-close{position:absolute;right:17px;top:15px;border:0;background:var(--sub);width:30px;height:30px;border-radius:9px;cursor:pointer}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}.modal-hint{font-size:10px;color:var(--muted);line-height:1.6;background:#fff5e9;border-radius:10px;padding:10px;margin-top:12px}
 </style></head>
 <body><div class="app">
 <aside class="sidebar"><div class="brand"><div class="logo">O</div><div><strong>OVDT-DRIVE</strong><small>YOUR CLOUD. YOUR SPACE.</small></div></div>
@@ -36,7 +38,27 @@ table{width:100%;border-collapse:collapse;text-align:left}th{font-size:9px;color
 <section class="page" id="page-starred"><div class="heading"><div><h1>Starred</h1><div class="subtitle">Keep important files close.</div></div></div><div class="section-card"><div class="empty">You haven't starred any files yet.</div></div></section>
 <section class="page" id="page-trash"><div class="heading"><div><h1>Trash</h1><div class="subtitle">Deleted items will appear here.</div></div></div><div class="section-card"><div class="empty">Trash is empty in this preview.</div></div></section>
 <section class="page" id="page-settings"><div class="heading"><div><h1>Settings</h1><div class="subtitle">Manage your workspace and cache preferences.</div></div></div><div class="settings-grid"><div class="section-card"><div class="section-head"><h2>Cloud provider</h2></div><div class="setting-row"><div><b>Telegram account</b><small>Not connected · setup is not enabled in this preview</small></div><span class="tag">Offline</span></div><div class="setting-row"><div><b>Automatic connection</b><small>Reconnect when the app starts</small></div><button class="toggle" aria-label="Automatic connection"></button></div></div><div class="section-card"><div class="section-head"><h2>Cache preferences</h2></div><div class="setting-row"><div><b>Cache location</b><small>Not configured</small></div><span class="tag">Not set</span></div><div class="setting-row"><div><b>Clear cache on exit</b><small>Remove temporary buffered data</small></div><button class="toggle on" aria-label="Clear cache on exit"></button></div><div class="setting-row"><div><b>Use metered connection</b><small>Reduce background read-ahead</small></div><button class="toggle" aria-label="Metered connection"></button></div></div></div><div class="notice">Security note: never enter your Telegram OTP, API hash, or session string into an untrusted webpage. This preview does not request or store credentials.</div></section>
-</main></div><div class="toast" id="toast"></div>
+</main></div>
+<div class="modal-backdrop" id="telegramModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="telegramModalTitle">
+    <button class="modal-close" id="telegramModalClose" type="button" aria-label="Close">×</button>
+    <h2 id="telegramModalTitle">Connect Telegram</h2>
+    <p id="telegramModalDescription">Sign in directly with Telegram MTProto. Your credentials and session stay in the desktop app.</p>
+    <form id="telegramForm">
+      <div id="telegramCredentials">
+        <label>Telegram API ID<input id="telegramApiId" inputmode="numeric" type="number" min="1" required placeholder="API ID"></label>
+        <label>Telegram API Hash<input id="telegramApiHash" type="password" autocomplete="off" required placeholder="32-character API Hash"></label>
+        <label>Phone number<input id="telegramPhone" type="tel" required placeholder="+919876543210"></label>
+        <div class="modal-hint">Get your API ID and Hash from my.telegram.org. Never share your OTP or Telegram session with anyone. OVDT-DRIVE stores the session encrypted using Windows-backed protection.</div>
+      </div>
+      <div id="telegramAuthPrompt" hidden>
+        <label id="telegramPromptLabel">Enter the code<input id="telegramPromptValue" type="text" autocomplete="one-time-code" required></label>
+      </div>
+      <div class="modal-actions"><button class="btn" id="telegramCancel" type="button">Cancel</button><button class="btn primary" id="telegramSubmit" type="submit">Connect</button></div>
+    </form>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
 <script>
 const sample=[
 {name:'Personal',type:'Folder',size:'—',modified:'Today',kind:'folder',icon:'📁'},
@@ -59,7 +81,75 @@ document.getElementById('clearSearch').onclick=()=>{document.getElementById('sea
 document.getElementById('uploadBtn').onclick=()=>document.getElementById('fileInput').click();
 document.getElementById('fileInput').onchange=e=>{[...e.target.files].forEach(f=>files.push({name:f.name,type:f.type||'File',size:f.size>1048576?(f.size/1048576).toFixed(1)+' MB':(f.size/1024).toFixed(0)+' KB',modified:'Just now',kind:f.type.startsWith('video/')||f.type.startsWith('audio/')?'media':'document',icon:f.type.startsWith('video/')?'▶':f.type.startsWith('audio/')?'♫':'▤'}));render();say('Added to this browser preview only — not uploaded to Telegram.');e.target.value=''};
 document.getElementById('newFolder').onclick=()=>{let n=prompt('Enter a folder name');if(n&&n.trim()){files.push({name:n.trim(),type:'Folder',size:'—',modified:'Just now',kind:'folder',icon:'📁'});render();say('Sample folder created in this preview.')}};
-document.getElementById('connectBtn').onclick=()=>say('Telegram sign-in will be added in the secure desktop build.');
+
+// Telegram desktop sign-in. In the GitHub Pages browser preview this stays disabled.
+const telegramModal=document.getElementById('telegramModal');
+const telegramForm=document.getElementById('telegramForm');
+const telegramCredentials=document.getElementById('telegramCredentials');
+const telegramAuthPrompt=document.getElementById('telegramAuthPrompt');
+const telegramPromptValue=document.getElementById('telegramPromptValue');
+const telegramSubmit=document.getElementById('telegramSubmit');
+let activeAuthPrompt=null;
+function closeTelegramModal(cancelPrompt=false){
+  if(activeAuthPrompt&&cancelPrompt&&window.ovdtDrive){window.ovdtDrive.respondToAuthPrompt({requestId:activeAuthPrompt.requestId,cancelled:true});}
+  activeAuthPrompt=null;telegramModal.hidden=true;telegramPromptValue.value='';
+}
+function showTelegramCredentials(){
+  telegramCredentials.hidden=false;telegramAuthPrompt.hidden=true;
+  document.getElementById('telegramModalTitle').textContent='Connect Telegram';
+  document.getElementById('telegramModalDescription').textContent='Sign in directly with Telegram MTProto. Your credentials and session stay in the desktop app.';
+  telegramSubmit.textContent='Connect';telegramModal.hidden=false;
+}
+function setTelegramConnected(){
+  document.getElementById('connectBtn').textContent='Telegram connected';
+  document.querySelector('.profile small').textContent='Telegram connected';
+  document.querySelector('.status').innerHTML='<i class="dot"></i> Connected';
+}
+document.getElementById('connectBtn').onclick=async()=>{
+  if(!window.ovdtDrive){say('This is the browser preview. Install the Windows desktop build to connect Telegram.');return;}
+  try{
+    const status=await window.ovdtDrive.getTelegramStatus();
+    if(status.connected){say('Telegram is already connected.');return;}
+    if(status.saved){say('Reconnecting to Telegram...');await window.ovdtDrive.resumeTelegram();setTelegramConnected();say('Telegram connected successfully.');}
+    else showTelegramCredentials();
+  }catch(error){say(error.message||'Could not connect to Telegram.');}
+};
+window.ovdtDrive?.onAuthPrompt?.(payload=>{
+  activeAuthPrompt=payload;
+  telegramCredentials.hidden=true;telegramAuthPrompt.hidden=false;
+  const labels={code:'Enter the Telegram login code',password:'Enter your Telegram 2-step verification password',email:'Enter your login email address', 'email-code':'Enter the email verification code'};
+  document.getElementById('telegramModalTitle').textContent='Telegram verification';
+  document.getElementById('telegramModalDescription').textContent='This value is sent to Telegram through the desktop app. It is not saved in the GitHub Pages preview.';
+  const label=document.getElementById('telegramPromptLabel');
+  label.firstChild.textContent=(labels[payload.promptType]||'Enter verification value')+' ';
+  telegramPromptValue.type=payload.promptType==='password'?'password':'text';
+  telegramPromptValue.autocomplete=payload.promptType==='code'||payload.promptType==='email-code'?'one-time-code':'off';
+  telegramPromptValue.value='';telegramSubmit.textContent='Verify';telegramModal.hidden=false;telegramPromptValue.focus();
+});
+telegramForm.addEventListener('submit',async event=>{
+  event.preventDefault();
+  if(activeAuthPrompt){
+    const response=telegramPromptValue.value;
+    if(!response){say('Enter the requested verification value.');return;}
+    window.ovdtDrive.respondToAuthPrompt({requestId:activeAuthPrompt.requestId,value:response});
+    activeAuthPrompt=null;telegramModal.hidden=true;telegramPromptValue.value='';return;
+  }
+  if(!window.ovdtDrive){say('Open the Windows desktop app to connect Telegram.');return;}
+  telegramSubmit.disabled=true;telegramSubmit.textContent='Connecting...';
+  try{
+    await window.ovdtDrive.connectTelegram({
+      apiId:document.getElementById('telegramApiId').value,
+      apiHash:document.getElementById('telegramApiHash').value,
+      phoneNumber:document.getElementById('telegramPhone').value
+    });
+    document.getElementById('telegramApiHash').value='';
+    closeTelegramModal();setTelegramConnected();say('Telegram connected successfully.');
+  }catch(error){say(error.message||'Telegram sign-in failed.');}
+  finally{telegramSubmit.disabled=false;telegramSubmit.textContent='Connect';}
+});
+document.getElementById('telegramCancel').onclick=()=>closeTelegramModal(true);
+document.getElementById('telegramModalClose').onclick=()=>closeTelegramModal(true);
+
 document.getElementById('helpBtn').onclick=()=>say('OVDT-DRIVE preview · Cloud connection is not active yet.');
 document.querySelectorAll('.toggle').forEach(b=>b.onclick=()=>b.classList.toggle('on'));
 render();
