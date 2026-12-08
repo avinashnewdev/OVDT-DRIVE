@@ -1,5 +1,5 @@
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
-import { dirname } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { randomUUID } from "node:crypto";
 
 /**
@@ -103,9 +103,9 @@ export class EncryptedSessionStore {
     // Remove any interrupted temporary writes left by a previous process.
     const directory = dirname(this.#filePath);
     const { readdir } = await import("node:fs/promises");
-    const prefix = this.#filePath.slice(this.#filePath.lastIndexOf("/") + 1) + ".";
+    const prefix = basename(this.#filePath) + ".";
     const entries = await readdir(directory).catch(() => []);
     await Promise.all(entries.filter(name => name.startsWith(prefix) && name.endsWith(".tmp"))
-      .map(name => rm(directory + "/" + name, { force: true })));
+      .map(name => rm(join(directory, name), { force: true })));
   }
 }
