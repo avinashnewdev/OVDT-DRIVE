@@ -28,7 +28,7 @@ npm start
 
 In the desktop app, choose **Connect Telegram** and enter your own API ID, API Hash, and phone number. Get API credentials from [my.telegram.org](https://my.telegram.org). Telegram login codes and 2-step verification prompts are entered in the app. Do not send credentials, OTPs, or session strings to anyone.
 
-The app lets you choose a Telegram chat/channel, list document/media messages, upload files, download a selected file to a path you choose, and delete only messages sent by your own account after confirmation. The Dokan adapter is read-only; writes through the mounted drive are disabled. Windows compilation and core regression tests pass in CI. Installer/portable packaging and real Windows 11 mount testing are still pending. Install the official [Dokany 2.x v2.3.1.1000 runtime](https://github.com/dokan-dev/dokany/releases/tag/v2.3.1.1000) separately before mounting. Do not install Dokany 3.x with this DokanNet 2.x adapter.
+The app lets you choose a Telegram chat/channel, list document/media messages, upload files, download a selected file to a path you choose, and delete only messages sent by your own account after confirmation. The Dokan adapter is read-only; writes through the mounted drive are disabled. Windows compilation and core regression tests pass in CI. The Windows installer and portable build have been generated successfully by GitHub Actions, and the artifacts include SHA-256 checksums. Real Windows 11 installation, Dokany driver setup, and mount testing on a user's PC are still pending. Install the official [Dokany 2.x v2.3.1.1000 runtime](https://github.com/dokan-dev/dokany/releases/tag/v2.3.1.1000) separately before mounting. Do not install Dokany 3.x with this DokanNet 2.x adapter.
 
 To create the Windows installer and portable build locally, run:
 
@@ -61,7 +61,7 @@ See [Windows build guide](docs/BUILDING.md), [Third-party notices](THIRD_PARTY_N
 1. Finish and verify Telegram account connection and chat browsing.
 2. Add pagination, reliable indexing, retry/throttling, and transfer integrity.
 3. Add upload recovery, virtual-folder model, and safe rename semantics; manual download and owner-only confirmed delete are implemented.
-4. Compile and verify the Dokan Windows virtual drive on Windows 11.
+4. Install Dokany and verify the Dokan Windows virtual drive on a real Windows 11 PC.
 5. Verify partial reads and media playback on Windows.
 6. Integrate with Infinity Player.
 7. Complete security, license, installer, and release testing.
