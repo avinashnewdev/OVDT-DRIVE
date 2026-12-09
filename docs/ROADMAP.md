@@ -27,7 +27,7 @@
 - [x] Add deterministic mock provider
 - [x] Add unit tests for range reads, EOF, eviction, invalid ranges, and missing files
 - [x] Add dashboard inline-script syntax regression test
-- [ ] Verify all current tests in Windows and Linux CI
+- [x] Verify all current tests in Windows and Linux CI
 - [ ] Add persistent bounded disk cache only if real workloads require it
 
 ## Phase 2 — Telegram provider
@@ -45,7 +45,7 @@
 - [x] Select DokanNet 2.3.0.3 (MIT) + Dokany 2.3.1.1000 driver (LGPL)
 - [x] Include third-party license notices and keep DokanNet DLL replaceable
 - [x] Add .NET 8 read-only Dokan filesystem adapter backed by authenticated range bridge
-- [ ] Build and package the Dokan adapter in the Windows installer
+- [x] Build and package the Windows installer and portable app; adapter build is verified in CI (Dokan driver runtime remains separately installed)
 - [x] Add Electron mount/unmount lifecycle and drive-letter selection IPC and UI
 - [ ] Verify read-only filesystem operations and correct EOF semantics
 - [ ] Install/test Dokany runtime on Windows 11
@@ -68,5 +68,5 @@
 ## Phase 6 — Release readiness
 - [ ] Automated tests and independent security review
 - [ ] Dependency and license review
-- [ ] Signed installer and portable package
+- [ ] Code-signed installer and portable package (unsigned installer/portable build generated; signing still pending)
 - [ ] User documentation and recovery guide
