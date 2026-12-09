@@ -57,8 +57,8 @@ OVDT-DRIVE
 
 ## Remaining implementation sequence
 
-- Build and package the Windows installer and portable executable; verify SHA-256 artifacts.
-- Install Dokany 2.x and verify mount/unmount on a real Windows 11 PC.
+- [x] Build and package the Windows installer and portable executable; generate SHA-256 checksums in GitHub Actions.
+- [ ] Install Dokany 2.x and verify mount/unmount on a real Windows 11 PC (requires target Windows machine).
 - Verify Telegram sign-in, file listing, upload, and owner-only deletion against a user-owned test account.
 - Add pagination, FloodWait handling, retries, and interrupted-transfer recovery.
 - Virtual folders and safe rename semantics remain to be implemented. Manual downloads already stream to a user-selected path.
