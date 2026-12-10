@@ -73,6 +73,16 @@
 - [x] Add configurable File Explorer volume label (apply on next mount)
 - [ ] Verify auto-sync cadence, volume-label display, and letter changes on a real Windows 11 PC with a Telegram test account
 
+## Phase 5.6 — Reliability and offline access
+- [x] Restore an encrypted Telegram session automatically at desktop startup
+- [x] Use bounded download retry for recognized transient network failures; clean partial files between attempts
+- [x] Keep upload retries disabled unless an idempotency strategy can prevent duplicate Telegram messages
+- [x] Record the last 100 transfer outcomes locally without saving local paths or credentials
+- [x] Add explicit per-file offline pinning with disk-space checks and byte-count verification
+- [x] Add safe local unpin that never deletes the Telegram original
+- [ ] Verify recovery and offline pinning against a real Telegram account and Windows 11 filesystem
+- [ ] Add Google Drive and OneDrive provider adapters with OAuth, token protection, quota handling, and provider-specific tests; no external provider is enabled yet
+
 ## Phase 6 — Release readiness
 - [ ] Automated tests and independent security review
 - [ ] Dependency and license review
