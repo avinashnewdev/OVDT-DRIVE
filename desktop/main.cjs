@@ -269,17 +269,19 @@ app.whenReady().then(async () => {
       tempPath = targetPath + "." + randomUUID() + ".ovdt-partial";
       handle = await fs.promises.open(tempPath, "wx");
       let transferred = 0;
-      for await (const part of telegramClient.iterDownload(message, { offset: 0, limit: entry.size, requestSize: 512 * 1024 })) {
-        const chunk = Buffer.from(part);
-        let offset = 0;
-        while (offset < chunk.length) {
-          const result = await handle.write(chunk, offset, chunk.length - offset, null);
-          if (result.bytesWritten <= 0) throw new Error("Could not write the offline pin to disk.");
-          offset += result.bytesWritten;
+      if (entry.size > 0) {
+        for await (const part of telegramClient.iterDownload(message, { offset: 0, limit: entry.size, requestSize: 512 * 1024 })) {
+          const chunk = Buffer.from(part);
+          let offset = 0;
+          while (offset < chunk.length) {
+            const result = await handle.write(chunk, offset, chunk.length - offset, null);
+            if (result.bytesWritten <= 0) throw new Error("Could not write the offline pin to disk.");
+            offset += result.bytesWritten;
+          }
+          transferred += chunk.length;
+          if (transferred > entry.size) throw new Error("Telegram returned more data than the expected file size.");
+          if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("ovdt:telegram-download-progress", { fileName: entry.name, transferred, total: entry.size, progress: entry.size ? transferred / entry.size : 1, pinning: true });
         }
-        transferred += chunk.length;
-        if (transferred > entry.size) throw new Error("Telegram returned more data than the expected file size.");
-        if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("ovdt:telegram-download-progress", { fileName: entry.name, transferred, total: entry.size, progress: entry.size ? transferred / entry.size : 1, pinning: true });
       }
       if (transferred !== entry.size) throw new Error("The offline pin download was incomplete.");
       await handle.sync(); await handle.close(); handle = null;
@@ -619,12 +621,10 @@ app.whenReady().then(async () => {
             }
           }
         });
+        const stat = await fs.promises.stat(filePath).catch(() => null);
+        recordTransfer({ kind: "upload", name: fileName, size: stat?.size ?? 0, status: "success" });
       }
       const entries = await activeTelegramProvider.list();
-      for (const filePath of selection.filePaths) {
-        const stat = await fs.promises.stat(filePath).catch(() => null);
-        recordTransfer({ kind: "upload", name: path.basename(filePath), size: stat?.size ?? 0, status: "success" });
-      }
       return { cancelled: false, entries };
     } catch (error) {
       recordTransfer({ kind: "upload", name: "Upload batch", size: 0, status: "failed" });
