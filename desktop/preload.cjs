@@ -13,6 +13,8 @@ const downloadProgressListeners = new Set();
 const driveStatusListeners = new Set();
 const driveErrorListeners = new Set();
 const syncStatusListeners = new Set();
+const transferHistoryListeners = new Set();
+ipcRenderer.on("ovdt:transfer-history", (_event, payload) => { for (const listener of transferHistoryListeners) listener(payload); });
 ipcRenderer.on("ovdt:sync-status", (_event, payload) => { for (const listener of syncStatusListeners) listener(payload); });
 ipcRenderer.on("ovdt:telegram-upload-progress", (_event, payload) => {
   for (const listener of uploadProgressListeners) listener(payload);
@@ -34,6 +36,8 @@ contextBridge.exposeInMainWorld("ovdtDrive", Object.freeze({
   getAppSettings: () => ipcRenderer.invoke("app-settings:get"),
   saveAppSettings: settings => ipcRenderer.invoke("app-settings:save", settings),
   refreshTelegramFiles: () => ipcRenderer.invoke("telegram:refresh-files"),
+  getTransferHistory: () => ipcRenderer.invoke("transfers:history"),
+  onTransferHistory: callback => { if (typeof callback !== "function") return () => {}; transferHistoryListeners.add(callback); return () => transferHistoryListeners.delete(callback); },
   onSyncStatus: callback => { if (typeof callback !== "function") return () => {}; syncStatusListeners.add(callback); return () => syncStatusListeners.delete(callback); },
   getTelegramStatus: () => ipcRenderer.invoke("telegram:status"),
   resumeTelegram: () => ipcRenderer.invoke("telegram:resume"),
