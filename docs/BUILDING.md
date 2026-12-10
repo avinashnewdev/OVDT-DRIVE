@@ -38,7 +38,7 @@ To stop the mount, use **Unmount** in the app or unmount the drive from Windows 
 npm run build:win
 ```
 
-Artifacts are written to `release/`. The current installer does not bundle the Dokany driver; install the official runtime separately.
+Artifacts are written to `release/`. The current installer does not bundle the Dokany driver; install the official runtime separately. Manual workflow builds may remain unsigned when no certificate is configured. Tagged release builds are blocked unless repository secrets `WINDOWS_CERTIFICATE` (PFX file or supported certificate link) and `WINDOWS_CERTIFICATE_PASSWORD` are configured; this prevents publishing an unsigned tagged release. The Windows workflow also attaches a CycloneDX npm dependency SBOM and SHA-256 checksums to its build artifact.
 
 ## Important limitations
 
