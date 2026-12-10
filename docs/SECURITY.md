@@ -22,7 +22,10 @@
 - Protect local session data using Electron safeStorage's Windows account-bound encryption (DPAPI) and restrictive file permissions. This does not protect against malware already running as the same Windows user.
 - Never log login codes, session strings, API hashes, bearer tokens, or encryption keys.
 - Bind local services to 127.0.0.1 by default and require unpredictable per-run authentication tokens.
-- The local HTTP range bridge accepts one bounded byte range per request, requires a bearer token, and refuses non-loopback connections.
+- The local HTTP range bridge accepts one bounded byte range per request, requires a bearer token, refuses non-loopback connections, caps concurrent connections and headers, and applies request/connection timeouts.
+- Abort upstream file reads when a local client disconnects.
+- Keep renderer JavaScript in an external same-origin file and disallow inline scripts through Content Security Policy.
+- Restrict Electron top-level navigation and redirects to the exact trusted local dashboard file.
 - The Dokan adapter receives the bridge token over a private child-process stdin pipe; never pass it in command-line arguments or logs.
 - Validate paths and normalize remote filenames before mapping them to Windows paths.
 - Verify downloaded chunks and handle interrupted transfers safely.
