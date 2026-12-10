@@ -384,5 +384,11 @@ function renderTransferHistory(items){
 if(window.ovdtDrive){
   window.ovdtDrive.getTransferHistory().then(renderTransferHistory).catch(()=>{});
   window.ovdtDrive.onTransferHistory?.(renderTransferHistory);
+  window.ovdtDrive.getTelegramStatus().then(async status=>{
+    if(status.saved&&!status.connected){
+      try{await window.ovdtDrive.resumeTelegram();setTelegramConnected();say('Telegram session restored automatically. Choose your storage chat to continue.');}
+      catch(error){setTelegramDisconnected();say('Automatic reconnect needs attention: '+(error.message||'Please reconnect Telegram.'));}
+    }
+  }).catch(()=>{});
 }
 render();
