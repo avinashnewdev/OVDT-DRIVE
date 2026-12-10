@@ -173,11 +173,11 @@ app.whenReady().then(async () => {
   ipcMain.handle("app-settings:get", event => { assertMainWindow(event); return { ...readAppSettings(), lastSyncAt }; });
   ipcMain.handle("app-settings:save", (event, input) => {
     assertMainWindow(event);
-    if (driveProcess && driveProcess.exitCode === null) throw new Error("Unmount the drive before changing its letter or name.");
     const current = readAppSettings();
     const driveLetter = String(input?.driveLetter ?? current.driveLetter).replace(/[:\\]/g, "").toUpperCase();
     const driveName = String(input?.driveName ?? current.driveName).trim();
     const syncIntervalMinutes = Number(input?.syncIntervalMinutes ?? current.syncIntervalMinutes);
+    if (driveProcess && driveProcess.exitCode === null && (driveLetter !== current.driveLetter || driveName !== current.driveName)) throw new Error("Unmount the drive before changing its letter or name.");
     if (!/^[D-Z]$/.test(driveLetter)) throw new Error("Choose a drive letter from D: to Z:.");
     if (!ALLOWED_SYNC_INTERVALS.has(syncIntervalMinutes)) throw new Error("Choose a sync interval of 1, 5, 15, 30, or 60 minutes.");
     if (!driveName || driveName.length > 32 || /[<>:"\/\\|?*\x00-\x1f]/.test(driveName) || /[. ]$/.test(driveName)) throw new Error("Drive name must be 1–32 characters and cannot contain Windows volume-label characters.");
