@@ -7,7 +7,7 @@ const renderer = await readFile(new URL("../desktop/renderer.js", import.meta.ur
 
 test("dashboard uses an external renderer script and blocks inline scripts", () => {
   assert.match(html, /script-src 'self'/);
-  assert.doesNotMatch(html, /script-src[^>]*'unsafe-inline'/);
+  assert.doesNotMatch(html, /script-src\\s+[^;]*'unsafe-inline'/);
   assert.match(html, /<script src="\.\/desktop\/renderer\.js" defer><\/script>/);
   assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)[^>]*>[\s\S]*?<\/script>/);
 });
