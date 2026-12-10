@@ -263,8 +263,8 @@ app.whenReady().then(async () => {
       const messages = await telegramClient.getMessages(activeChatEntity, { ids: messageId });
       const message = messages?.[0];
       if (!message) throw new Error("The Telegram file message could not be found.");
-      const safeName = path.basename(entry.name).replace(/[<>:"/\\|?*\\x00-\\x1f]/g, "_").replace(/[. ]+$/g, "").slice(0, 150) || "telegram-file";
-      const fileName = messageId + "-" + safeName;
+      const safeName = path.basename(entry.name).replace(/[<>:"/\\|?*\x00-\x1f]/g, "_").replace(/[. ]+$/g, "").slice(0, 150) || "telegram-file";
+      const fileName = randomUUID().slice(0, 8) + "-" + messageId + "-" + safeName;
       const targetPath = path.join(offlinePinsDirectory, fileName);
       tempPath = targetPath + "." + randomUUID() + ".ovdt-partial";
       handle = await fs.promises.open(tempPath, "wx");
