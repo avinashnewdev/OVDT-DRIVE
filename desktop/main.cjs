@@ -3,6 +3,7 @@ const path = require("node:path");
 const fs = require("node:fs");
 const { spawn } = require("node:child_process");
 const { randomUUID } = require("node:crypto");
+const { pathToFileURL } = require("node:url");
 
 let mainWindow;
 let sessionStore;
@@ -40,10 +41,15 @@ function createWindow() {
     }
   });
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  const rendererPath = path.join(__dirname, "..", "index.html");
+  const rendererUrl = pathToFileURL(rendererPath).href;
   mainWindow.webContents.on("will-navigate", (event, url) => {
-    if (!url.startsWith("file://")) event.preventDefault();
+    if (url !== rendererUrl) event.preventDefault();
   });
-  mainWindow.loadFile(path.join(__dirname, "..", "index.html"));
+  mainWindow.webContents.on("will-redirect", (event, url) => {
+    if (url !== rendererUrl) event.preventDefault();
+  });
+  mainWindow.loadFile(rendererPath);
   mainWindow.on("closed", () => { mainWindow = null; });
 }
 
