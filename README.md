@@ -196,7 +196,9 @@ Settings are stored locally as non-secret app preferences. Telegram credentials 
 | Upload files to selected chat/channel | Implemented |
 | Download a selected file to a chosen folder | Implemented |
 | Delete your own uploaded messages after confirmation | Implemented |
-| Mount a Windows virtual drive | Implemented in the app; real-PC testing still needed |\n| Auto sync interval and manual refresh | Implemented; live Telegram timing still needs Windows/account testing |\n| Change drive letter and File Explorer volume name | Implemented; requires unmount/remount; real Windows test pending |
+| Mount a Windows virtual drive | Implemented in the app; real-PC testing still needed |
+| Auto sync interval and manual refresh | Implemented; live Telegram timing still needs Windows/account testing |
+| Change drive letter and File Explorer volume name | Implemented; requires unmount/remount; real Windows test pending |
 | Read-only virtual drive | Implemented |
 | Partial/range-based file reads | Implemented in the core |
 | Permanent full-file streaming cache on C: or D: | Not used by OVDT-DRIVE's current streaming cache |
