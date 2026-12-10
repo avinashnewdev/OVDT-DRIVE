@@ -12,6 +12,8 @@ const uploadProgressListeners = new Set();
 const downloadProgressListeners = new Set();
 const driveStatusListeners = new Set();
 const driveErrorListeners = new Set();
+const syncStatusListeners = new Set();
+ipcRenderer.on("ovdt:sync-status", (_event, payload) => { for (const listener of syncStatusListeners) listener(payload); });
 ipcRenderer.on("ovdt:telegram-upload-progress", (_event, payload) => {
   for (const listener of uploadProgressListeners) listener(payload);
 });
@@ -29,6 +31,10 @@ ipcRenderer.on("ovdt:drive-error", (_event, payload) => {
 // filesystem paths, API hashes, or Telegram session strings.
 contextBridge.exposeInMainWorld("ovdtDrive", Object.freeze({
   getAppInfo: () => ipcRenderer.invoke("ovdt:app-info"),
+  getAppSettings: () => ipcRenderer.invoke("app-settings:get"),
+  saveAppSettings: settings => ipcRenderer.invoke("app-settings:save", settings),
+  refreshTelegramFiles: () => ipcRenderer.invoke("telegram:refresh-files"),
+  onSyncStatus: callback => { if (typeof callback !== "function") return () => {}; syncStatusListeners.add(callback); return () => syncStatusListeners.delete(callback); },
   getTelegramStatus: () => ipcRenderer.invoke("telegram:status"),
   resumeTelegram: () => ipcRenderer.invoke("telegram:resume"),
   disconnectTelegram: () => ipcRenderer.invoke("telegram:disconnect"),
