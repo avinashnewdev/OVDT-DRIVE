@@ -2,9 +2,9 @@ name: Core checks
 
 on:
   push:
-    branches: [main, feature/secure-telegram-qr-login]
+    branches: [main, feature/secure-telegram-qr-login, feature/auto-sync-drive-settings]
   pull_request:
-    branches: [main, security/audit-all-dependencies]
+    branches: [main, security/audit-all-dependencies, feature/secure-telegram-qr-login]
 
 permissions:
   contents: read
