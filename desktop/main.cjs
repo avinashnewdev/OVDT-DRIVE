@@ -23,6 +23,41 @@ const pendingAuthPrompts = new Map();
 let qrLoginAbortController = null;
 let loginInProgress = false;
 let loginCancelled = false;
+let appSettingsPath = null;
+let autoSyncTimer = null;
+let syncInProgress = false;
+let lastSyncAt = null;
+const DEFAULT_APP_SETTINGS = Object.freeze({ autoSync: false, syncIntervalMinutes: 15, driveLetter: "Z", driveName: "OVDT Cloud" });
+const ALLOWED_SYNC_INTERVALS = new Set([1, 5, 15, 30, 60]);
+function readAppSettings() {
+  try {
+    const value = JSON.parse(fs.readFileSync(appSettingsPath, "utf8"));
+    return { autoSync: value.autoSync === true, syncIntervalMinutes: ALLOWED_SYNC_INTERVALS.has(Number(value.syncIntervalMinutes)) ? Number(value.syncIntervalMinutes) : 15,
+      driveLetter: /^[D-Z]$/.test(String(value.driveLetter || "").toUpperCase()) ? String(value.driveLetter).toUpperCase() : "Z",
+      driveName: typeof value.driveName === "string" && value.driveName.trim() ? value.driveName.trim().slice(0, 32) : "OVDT Cloud" };
+  } catch { return { ...DEFAULT_APP_SETTINGS }; }
+}
+function writeAppSettings(value) {
+  const temporaryPath = appSettingsPath + ".tmp";
+  fs.writeFileSync(temporaryPath, JSON.stringify(value, null, 2), { mode: 0o600 });
+  fs.renameSync(temporaryPath, appSettingsPath);
+}
+function sendSyncStatus(payload) { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("ovdt:sync-status", payload); }
+async function performAutoSync(reason = "scheduled") {
+  if (!activeTelegramProvider || !telegramClient || syncInProgress) return { skipped: true };
+  syncInProgress = true; sendSyncStatus({ state: "syncing", reason, lastSyncAt });
+  try { const entries = await activeTelegramProvider.list(); lastSyncAt = Date.now(); sendSyncStatus({ state: "success", reason, lastSyncAt, entries }); return { entries, lastSyncAt }; }
+  catch (error) { sendSyncStatus({ state: "error", reason, lastSyncAt, message: error?.message || "Sync failed." }); throw error; }
+  finally { syncInProgress = false; }
+}
+function scheduleAutoSync() {
+  if (autoSyncTimer) clearInterval(autoSyncTimer); autoSyncTimer = null;
+  const settings = readAppSettings();
+  if (settings.autoSync && activeTelegramProvider && telegramClient) {
+    autoSyncTimer = setInterval(() => { void performAutoSync("scheduled").catch(() => {}); }, settings.syncIntervalMinutes * 60 * 1000);
+    autoSyncTimer.unref?.();
+  }
+}
 
 function rejectPendingAuthPrompts(error) {
   for (const pending of pendingAuthPrompts.values()) pending.reject(error);
@@ -127,11 +162,29 @@ app.whenReady().then(async () => {
     filePath: path.join(app.getPath("userData"), "telegram-session.bin"),
     safeStorage
   });
+  appSettingsPath = path.join(app.getPath("userData"), "app-settings.json");
+  if (!fs.existsSync(appSettingsPath)) writeAppSettings({ ...DEFAULT_APP_SETTINGS });
 
   ipcMain.handle("ovdt:app-info", event => {
     assertMainWindow(event);
     return { name: app.getName(), version: app.getVersion(), platform: process.platform };
   });
+
+  ipcMain.handle("app-settings:get", event => { assertMainWindow(event); return { ...readAppSettings(), lastSyncAt }; });
+  ipcMain.handle("app-settings:save", (event, input) => {
+    assertMainWindow(event);
+    if (driveProcess && driveProcess.exitCode === null) throw new Error("Unmount the drive before changing its letter or name.");
+    const current = readAppSettings();
+    const driveLetter = String(input?.driveLetter ?? current.driveLetter).replace(/[:\\]/g, "").toUpperCase();
+    const driveName = String(input?.driveName ?? current.driveName).trim();
+    const syncIntervalMinutes = Number(input?.syncIntervalMinutes ?? current.syncIntervalMinutes);
+    if (!/^[D-Z]$/.test(driveLetter)) throw new Error("Choose a drive letter from D: to Z:.");
+    if (!ALLOWED_SYNC_INTERVALS.has(syncIntervalMinutes)) throw new Error("Choose a sync interval of 1, 5, 15, 30, or 60 minutes.");
+    if (!driveName || driveName.length > 32 || /[<>:\"/\\|?*\\x00-\\x1f]/.test(driveName) || /[. ]$/.test(driveName)) throw new Error("Drive name must be 1–32 characters and cannot contain Windows volume-label characters.");
+    const next = { autoSync: input?.autoSync === true, syncIntervalMinutes, driveLetter, driveName };
+    writeAppSettings(next); scheduleAutoSync(); return { ...next, lastSyncAt };
+  });
+  ipcMain.handle("telegram:refresh-files", async event => { assertMainWindow(event); if (!activeTelegramProvider || !telegramClient) throw new Error("Connect Telegram and select a storage chat first."); return performAutoSync("manual"); });
 
   ipcMain.handle("telegram:status", async event => {
     assertMainWindow(event);
@@ -341,6 +394,8 @@ app.whenReady().then(async () => {
       await telegramClient.disconnect();
       telegramClient = null;
     }
+    if (autoSyncTimer) clearInterval(autoSyncTimer);
+    autoSyncTimer = null;
     activeTelegramProvider = null;
     activeRangeCache = null;
     activeChatEntity = null;
@@ -400,6 +455,7 @@ app.whenReady().then(async () => {
       cache: activeRangeCache,
       maxRangeBytes: 8 * 1024 * 1024
     });
+    scheduleAutoSync();
     return entries;
   });
 
@@ -462,9 +518,11 @@ app.whenReady().then(async () => {
     if (process.platform !== "win32") throw new Error("Windows drive mounting is available only on Windows 11.");
     if (!localBridge) throw new Error("Connect Telegram and select a storage chat first.");
     if (driveProcess && driveProcess.exitCode === null) throw new Error("OVDT-DRIVE is already mounting or mounted.");
-    const letter = String(requestedLetter || "Z").replace(/[:\\]/g, "").toUpperCase();
+    const settings = readAppSettings();
+    const letter = String(requestedLetter || settings.driveLetter).replace(/[:\\]/g, "").toUpperCase();
     if (!/^[D-Z]$/.test(letter)) throw new Error("Choose an unused drive letter from D: to Z: (C: is reserved for Windows).");
     const mountPoint = letter + ":\\";
+    if (fs.existsSync(mountPoint)) throw new Error("Drive letter " + letter + ": is already in use. Choose another letter in Settings.");
     const executable = app.isPackaged
       ? path.join(process.resourcesPath, "drivefs", "OVDT.DriveFs.exe")
       : path.join(__dirname, "..", "windows", "OVDT.DriveFs", "publish", "OVDT.DriveFs.exe");
@@ -512,7 +570,7 @@ app.whenReady().then(async () => {
       }
     });
     try {
-      child.stdin.write(JSON.stringify({ url: localBridge.url, token: localBridge.token, mountPoint }) + "\n");
+      child.stdin.write(JSON.stringify({ url: localBridge.url, token: localBridge.token, mountPoint, volumeLabel: settings.driveName }) + "\n");
     } catch (error) {
       child.kill();
       throw new Error("Could not start the Dokan drive engine: " + error.message);
