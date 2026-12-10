@@ -12,7 +12,7 @@ function render(){
   let q=document.getElementById('search').value.toLowerCase();
   let data=files.filter(f=>(f.name.toLowerCase().includes(q))&&(filter==='all'||(filter==='folders'?f.kind==='folder':filter==='media'?f.kind==='media':f.kind==='document')));
   data.sort((a,b)=>ascending?a.name.localeCompare(b.name):b.name.localeCompare(a.name));
-  rows.innerHTML=data.length?data.map(f=>'<tr><td><div class="filecell"><div class="fileicon '+(f.kind==='folder'?'folder':f.kind==='media'?'video':'')+'">'+f.icon+'</div>'+esc(f.name)+'</div></td><td>'+esc(String(f.type??''))+'</td><td>'+esc(String(f.size??''))+'</td><td>'+esc(String(f.modified??''))+'</td><td>'+(window.ovdtDrive&&f.id?'<button class="row-action download" data-download-id="'+esc(f.id)+'">Download</button>'+(f.canDelete?'<button class="row-action" data-delete-id="'+esc(f.id)+'">Delete</button>':''):'—')+'</td></tr>').join(''):'<tr><td colspan="5"><div class="empty">No matching items found.</div></td></tr>';
+  rows.innerHTML=data.length?data.map(f=>'<tr><td><div class="filecell"><div class="fileicon '+(f.kind==='folder'?'folder':f.kind==='media'?'video':'')+'">'+f.icon+'</div>'+esc(f.name)+'</div></td><td>'+esc(String(f.type??''))+'</td><td>'+esc(String(f.size??''))+'</td><td>'+esc(String(f.modified??''))+'</td><td>'+(window.ovdtDrive&&f.id?'<button class="row-action download" data-download-id="'+esc(f.id)+'">Download</button>'+'<button class="row-action" data-pin-id="'+esc(f.id)+'">Pin offline</button>'+(f.canDelete?'<button class="row-action" data-delete-id="'+esc(f.id)+'">Delete</button>':''):'—')+'</td></tr>').join(''):'<tr><td colspan="5"><div class="empty">No matching items found.</div></td></tr>';
   rows.querySelectorAll('[data-download-id]').forEach(button=>button.addEventListener('click',async()=>{
     button.disabled=true;
     try{
@@ -21,6 +21,15 @@ function render(){
       document.querySelector('#page-drive .subtitle').textContent='All your files, in one simple space.';
     }catch(error){document.querySelector('#page-drive .subtitle').textContent='All your files, in one simple space.';say(error.message||'Could not download this Telegram file.');}
     finally{button.disabled=false;}
+  }));
+  rows.querySelectorAll('[data-pin-id]').forEach(button=>button.addEventListener('click',async()=>{
+    button.disabled=true;button.textContent='Pinning…';
+    try{
+      const result=await window.ovdtDrive.pinTelegramFileOffline(button.dataset.pinId);
+      renderOfflinePins(result.pins);
+      say(result.alreadyPinned?'This file is already pinned offline.':'Saved an offline copy on this PC.');
+    }catch(error){say(error.message||'Could not pin this file offline.');}
+    finally{button.disabled=false;button.textContent='Pin offline';}
   }));
   rows.querySelectorAll('[data-delete-id]').forEach(button=>button.addEventListener('click',async()=>{
     if(!window.confirm('Delete this file from the selected Telegram chat for everyone? This cannot be undone.'))return;
@@ -348,6 +357,19 @@ if(window.ovdtDrive){
   }).catch(error=>say(error.message||'Could not load settings.'));
 }
 
+function renderOfflinePins(items){
+  const host=document.getElementById('offlinePinsList');if(!host)return;
+  if(!Array.isArray(items)||!items.length){host.className='empty';host.textContent='No offline files pinned yet.';return;}
+  host.className='';
+  host.innerHTML=items.map(item=>'<div class="activity-row"><div class="bubble">↓</div><div style="min-width:0;flex:1"><p>'+esc(String(item.name||'File'))+'</p><small>'+esc(formatBytes(item.size||0))+' · Pinned '+esc(new Date(item.pinnedAt).toLocaleString())+'</small></div><button class="row-action" data-unpin="'+esc(item.fileName)+'">Remove</button></div>').join('');
+  host.querySelectorAll('[data-unpin]').forEach(button=>button.addEventListener('click',async()=>{
+    if(!window.confirm('Remove this offline copy from this PC? The original Telegram file will not be deleted.'))return;
+    button.disabled=true;
+    try{renderOfflinePins(await window.ovdtDrive.removeOfflinePin(button.dataset.unpin));say('Offline copy removed from this PC.');}
+    catch(error){say(error.message||'Could not remove offline copy.');button.disabled=false;}
+  }));
+}
+if(window.ovdtDrive)window.ovdtDrive.getOfflinePins().then(renderOfflinePins).catch(()=>{});
 function renderTransferHistory(items){
   const host=document.getElementById('transferHistoryList');
   if(!host)return;
