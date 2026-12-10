@@ -22,6 +22,7 @@ let resolveTransferFinished = null;
 const pendingAuthPrompts = new Map();
 let qrLoginAbortController = null;
 let loginInProgress = false;
+let loginCancelled = false;
 
 function rejectPendingAuthPrompts(error) {
   for (const pending of pendingAuthPrompts.values()) pending.reject(error);
@@ -167,13 +168,15 @@ app.whenReady().then(async () => {
     }
 
     loginInProgress = true;
+    loginCancelled = false;
+    const controller = method === "qr" ? new AbortController() : null;
+    qrLoginAbortController = controller;
     let client;
     try {
       client = await createTelegramClient({ apiId, apiHash, session: "" });
       await client.connect();
+      if (loginCancelled) throw new Error("Authentication cancelled");
       if (method === "qr") {
-        const controller = new AbortController();
-        qrLoginAbortController = controller;
         const qrModule = await import("qrcode");
         const QRCode = qrModule.default ?? qrModule;
         await client.signInUserWithQrCode({ apiId, apiHash }, {
@@ -225,6 +228,7 @@ app.whenReady().then(async () => {
 
   ipcMain.handle("telegram:cancel-login", event => {
     assertMainWindow(event);
+    loginCancelled = true;
     if (qrLoginAbortController) qrLoginAbortController.abort();
     rejectPendingAuthPrompts(new Error("Authentication cancelled"));
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("ovdt:telegram-qr", null);
@@ -551,6 +555,7 @@ app.on("before-quit", event => {
   if (shutdownInProgress) return;
   event.preventDefault();
   shutdownInProgress = true;
+  loginCancelled = true;
   if (qrLoginAbortController) qrLoginAbortController.abort();
   rejectPendingAuthPrompts(new Error("App is closing"));
 
