@@ -15,14 +15,14 @@ From the repository root in PowerShell:
 
 ```powershell
 npm install
-npm audit fix
+npm audit fix --audit-level=high
 npm audit --audit-level=high
 dotnet run --project src/OVDT.Sandbox/OVDT.Sandbox.csproj -c Release
 npm run build:drivefs
 npm start
 ```
 
-The .NET sandbox command runs the offline range-streaming and LRU-cache regression checks. `npm audit fix` applies non-breaking fixes to the locally generated dependency lockfile; review and commit the generated `package-lock.json` before sharing a build. Do not use `npm audit fix --force`. The app then opens the dashboard. Choose **Connect Telegram**, enter your own API ID, API Hash, and phone number, then complete the in-app login-code / 2-step verification prompts. API credentials are available from [my.telegram.org](https://my.telegram.org).
+The .NET sandbox command runs the offline range-streaming and LRU-cache regression checks. `npm audit fix --audit-level=high` applies non-breaking fixes to the locally generated dependency lockfile; review and commit the generated `package-lock.json` before sharing a build. Do not use `npm audit fix --force`. The app then opens the dashboard. Choose **Connect Telegram**, enter your own API ID, API Hash, and phone number, then complete the in-app login-code / 2-step verification prompts. API credentials are available from [my.telegram.org](https://my.telegram.org).
 
 After login, choose a Telegram chat or channel as the storage root. The app lists document/media messages and supports uploading selected files to that chat. Use **Download** on a file to stream it to a local path you choose; this is an explicit full download for offline use, separate from virtual-drive streaming.
 
