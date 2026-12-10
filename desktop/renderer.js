@@ -347,4 +347,20 @@ if(window.ovdtDrive){
     document.getElementById('syncStatusText').textContent=settings.autoSync?'Auto sync runs every '+settings.syncIntervalMinutes+' minute(s) while the app is open and a Telegram collection is selected.':'Automatic sync is paused.';
   }).catch(error=>say(error.message||'Could not load settings.'));
 }
+
+function renderTransferHistory(items){
+  const host=document.getElementById('transferHistoryList');
+  if(!host)return;
+  if(!Array.isArray(items)||!items.length){host.className='empty';host.textContent='No transfers recorded yet.';return;}
+  host.className='';
+  host.innerHTML=items.map(item=>{
+    const ok=item.status==='success',kind=item.kind==='upload'?'Upload':'Download';
+    const when=Number.isFinite(Number(item.timestamp))?new Date(item.timestamp).toLocaleString():'—';
+    return '<div class="activity-row"><div class="bubble">'+(ok?'✓':'!')+'</div><div style="min-width:0;flex:1"><p>'+esc(kind+' · '+String(item.name||'File'))+'</p><small>'+esc(formatBytes(item.size||0))+' · '+esc(when)+' · '+(ok?'Completed':'Failed')+'</small></div><span class="tag">'+(ok?'Done':'Failed')+'</span></div>';
+  }).join('');
+}
+if(window.ovdtDrive){
+  window.ovdtDrive.getTransferHistory().then(renderTransferHistory).catch(()=>{});
+  window.ovdtDrive.onTransferHistory?.(renderTransferHistory);
+}
 render();
