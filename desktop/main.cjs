@@ -180,7 +180,7 @@ app.whenReady().then(async () => {
     const syncIntervalMinutes = Number(input?.syncIntervalMinutes ?? current.syncIntervalMinutes);
     if (!/^[D-Z]$/.test(driveLetter)) throw new Error("Choose a drive letter from D: to Z:.");
     if (!ALLOWED_SYNC_INTERVALS.has(syncIntervalMinutes)) throw new Error("Choose a sync interval of 1, 5, 15, 30, or 60 minutes.");
-    if (!driveName || driveName.length > 32 || /[<>:\"/\\|?*\\x00-\\x1f]/.test(driveName) || /[. ]$/.test(driveName)) throw new Error("Drive name must be 1–32 characters and cannot contain Windows volume-label characters.");
+    if (!driveName || driveName.length > 32 || /[<>:"\/\\|?*\x00-\x1f]/.test(driveName) || /[. ]$/.test(driveName)) throw new Error("Drive name must be 1–32 characters and cannot contain Windows volume-label characters.");
     const next = { autoSync: input?.autoSync === true, syncIntervalMinutes, driveLetter, driveName };
     writeAppSettings(next); scheduleAutoSync(); return { ...next, lastSyncAt };
   });
