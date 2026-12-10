@@ -213,7 +213,10 @@ Transfer reliability:
 | Delete your own uploaded messages after confirmation | Implemented |
 | Mount a Windows virtual drive | Implemented in the app; real-PC testing still needed |
 | Auto sync interval and manual refresh | Implemented; live Telegram timing still needs Windows/account testing |
-| Change drive letter and File Explorer volume name | Implemented; requires unmount/remount; real Windows test pending |\n| Automatic session restore and bounded download retries | Implemented; real Telegram network testing pending |\n| Transfer history and explicit offline pins | Implemented; local disk usage is user-controlled |\n| Google Drive / OneDrive connectors | Planned; not available in this build |
+| Change drive letter and File Explorer volume name | Implemented; requires unmount/remount; real Windows test pending ||
+| Automatic session restore and bounded download retries | Implemented; real Telegram network testing pending ||
+| Transfer history and explicit offline pins | Implemented; local disk usage is user-controlled ||
+| Google Drive / OneDrive connectors | Planned; not available in this build |
 | Read-only virtual drive | Implemented |
 | Partial/range-based file reads | Implemented in the core |
 | Permanent full-file streaming cache on C: or D: | Not used by OVDT-DRIVE's current streaming cache |
