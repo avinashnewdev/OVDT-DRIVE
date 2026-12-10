@@ -175,6 +175,17 @@ For offline playback, use the app's **Download** action and choose where to save
 
 Closing OVDT-DRIVE also attempts a graceful unmount. It is better to choose **Unmount** first.
 
+## Drive and sync settings
+
+In the Windows desktop app, open **Settings** to configure:
+
+- **Automatic sync:** refreshes the selected Telegram chat's file list while OVDT-DRIVE is open and that chat is selected. Choose 1, 5, 15, 30, or 60 minutes; the default is off and 15 minutes.
+- **Sync now:** requests an immediate refresh. Auto sync refreshes the file index; it does not download full files or mirror the entire Telegram account.
+- **Drive letter:** choose an available Windows letter from D: to Z:. If a letter is occupied, Windows mount will be rejected; unmount before changing the configured letter.
+- **Drive name:** set the volume label shown in File Explorer (maximum 32 characters). The new label and letter take effect on the next mount.
+
+Settings are stored locally as non-secret app preferences. Telegram credentials and session data remain in the separate Windows-backed encrypted session store. Scheduled sync runs only while the desktop app is running, Telegram is connected, and a storage chat is selected; it is not a Windows background service.
+
 ## 10. What is available in this version?
 
 | Feature | Current state |
@@ -185,7 +196,7 @@ Closing OVDT-DRIVE also attempts a graceful unmount. It is better to choose **Un
 | Upload files to selected chat/channel | Implemented |
 | Download a selected file to a chosen folder | Implemented |
 | Delete your own uploaded messages after confirmation | Implemented |
-| Mount a Windows virtual drive | Implemented in the app; real-PC testing still needed |
+| Mount a Windows virtual drive | Implemented in the app; real-PC testing still needed |\n| Auto sync interval and manual refresh | Implemented; live Telegram timing still needs Windows/account testing |\n| Change drive letter and File Explorer volume name | Implemented; requires unmount/remount; real Windows test pending |
 | Read-only virtual drive | Implemented |
 | Partial/range-based file reads | Implemented in the core |
 | Permanent full-file streaming cache on C: or D: | Not used by OVDT-DRIVE's current streaming cache |
