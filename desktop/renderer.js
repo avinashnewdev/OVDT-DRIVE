@@ -202,11 +202,10 @@ document.getElementById('mountBtn').onclick=async()=>{
   try{
     const status=await window.ovdtDrive.getDriveStatus();
     if(status.mounted){await window.ovdtDrive.unmountDrive();say('Unmounting '+status.mountPoint+'...');return;}
-    const letter=window.prompt('Choose an unused drive letter (D to Z).','Z');
-    if(!letter)return;
-    const result=await window.ovdtDrive.mountDrive(letter);
-    say('Starting virtual drive at '+result.mountPoint+'...');
-  }catch(error){say(error.message||'Could not mount drive. Install Dokany and build the drive engine first.');}
+    const settings=await window.ovdtDrive.getAppSettings();
+    const result=await window.ovdtDrive.mountDrive(settings.driveLetter);
+    say('Starting '+settings.driveName+' at '+result.mountPoint+'...');
+  }catch(error){say(error.message||'Could not mount drive. Check the drive letter and Dokany installation.');}
 };
 
 window.ovdtDrive?.onUploadProgress?.(progress=>{
@@ -290,4 +289,62 @@ document.getElementById('disconnectBtn').onclick=async()=>{
 
 document.getElementById('helpBtn').onclick=()=>say('OVDT-DRIVE preview · Cloud connection is not active yet.');
 document.querySelectorAll('.toggle').forEach(b=>b.onclick=()=>b.classList.toggle('on'));
+
+function installDriveSettings(){
+  const page=document.getElementById('page-settings');
+  if(!page||document.getElementById('driveSyncSettings'))return;
+  const style=document.createElement('style');
+  style.textContent='.drive-settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.drive-settings-grid .section-card{min-width:0}.drive-settings-control{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 11px;background:#fff;color:var(--ink);font:600 11px inherit}.drive-settings-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}.drive-settings-status{font-size:10px;color:var(--muted);line-height:1.6;margin-top:10px}@media(max-width:700px){.drive-settings-grid{grid-template-columns:1fr}}';
+  document.head.appendChild(style);
+  const grid=document.createElement('div');grid.className='drive-settings-grid';grid.id='driveSyncSettings';
+  grid.innerHTML='<section class="section-card"><div class="section-head"><h2>Automatic cloud sync</h2><span class="tag" id="syncStateTag">Off</span></div><label class="setting-row"><span><b>Enable auto sync</b><small>Refresh this Telegram file collection in the background while the app is open.</small></span><input id="autoSyncEnabled" type="checkbox"></label><div class="setting-row"><span><b>Sync interval</b><small>Choose how often OVDT checks for new files.</small></span><select class="drive-settings-control" id="syncInterval" style="max-width:112px"><option value="1">1 min</option><option value="5">5 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">60 min</option></select></div><div class="drive-settings-actions"><button class="btn primary" id="syncNowBtn" type="button">Sync now</button></div><div class="drive-settings-status" id="syncStatusText">Connect Telegram and select a storage chat to start syncing.</div></section><section class="section-card"><div class="section-head"><h2>Virtual drive</h2><span class="tag">Windows</span></div><label class="setting-row"><span><b>Drive letter</b><small>Choose an unused letter from D: to Z:.</small></span><select class="drive-settings-control" id="driveLetter" style="max-width:90px"></select></label><label class="setting-row"><span><b>Drive name</b><small>Name shown in File Explorer.</small></span><input class="drive-settings-control" id="driveName" maxlength="32" value="OVDT Cloud" style="max-width:180px"></label><div class="drive-settings-actions"><button class="btn primary" id="saveDriveSettings" type="button">Save settings</button><span class="drive-settings-status" id="driveSettingsStatus">Unmount the drive before changing its letter or name.</span></div></section>';
+  page.appendChild(grid);
+  const letters=document.getElementById('driveLetter');
+  for(let code=68;code<=90;code++){const letter=String.fromCharCode(code),option=document.createElement('option');option.value=letter;option.textContent=letter+':';letters.appendChild(option);}
+  document.getElementById('autoSyncEnabled').addEventListener('change',saveDriveSettings);
+  document.getElementById('syncInterval').addEventListener('change',saveDriveSettings);
+  document.getElementById('saveDriveSettings').addEventListener('click',saveDriveSettings);
+  document.getElementById('syncNowBtn').addEventListener('click',async()=>{
+    const button=document.getElementById('syncNowBtn');button.disabled=true;
+    try{const result=await window.ovdtDrive.refreshTelegramFiles();if(result.entries){files=mapTelegramEntries(result.entries);render();updateStorageStats(result.entries);}setSyncStatus({state:'success',lastSyncAt:result.lastSyncAt});say('Cloud sync completed.');}
+    catch(error){say(error.message||'Sync failed.');}
+    finally{button.disabled=false;}
+  });
+}
+async function saveDriveSettings(){
+  if(!window.ovdtDrive){say('Settings can be saved in the Windows desktop app.');return;}
+  const button=document.getElementById('saveDriveSettings');button.disabled=true;
+  try{
+    const result=await window.ovdtDrive.saveAppSettings({autoSync:document.getElementById('autoSyncEnabled').checked,syncIntervalMinutes:Number(document.getElementById('syncInterval').value),driveLetter:document.getElementById('driveLetter').value,driveName:document.getElementById('driveName').value});
+    document.getElementById('driveSettingsStatus').textContent='Saved. New drive name and letter apply on the next mount.';
+    document.getElementById('syncStateTag').textContent=result.autoSync?'Auto sync on':'Off';
+    document.getElementById('syncStatusText').textContent=result.autoSync?'Auto sync runs every '+result.syncIntervalMinutes+' minute(s) while the app is open and a Telegram collection is selected.':'Automatic sync is paused.';
+    say('Drive and sync settings saved.');
+  }catch(error){document.getElementById('driveSettingsStatus').textContent=error.message||'Could not save settings.';say(error.message||'Could not save settings.');}
+  finally{button.disabled=false;}
+}
+function setSyncStatus(status){
+  if(!status)return;
+  const tag=document.getElementById('syncStateTag'),textNode=document.getElementById('syncStatusText');
+  if(!tag||!textNode)return;
+  if(status.state==='syncing'){tag.textContent='Syncing…';textNode.textContent='Checking Telegram for new files…';return;}
+  if(status.state==='error'){tag.textContent='Sync error';textNode.textContent=status.message||'Sync failed. The next scheduled attempt will retry.';return;}
+  if(status.state==='success'){
+    tag.textContent='Up to date';
+    textNode.textContent='Last sync: '+new Date(status.lastSyncAt||Date.now()).toLocaleString()+(status.reason==='scheduled'?' · automatic':' · manual');
+    if(status.entries){files=mapTelegramEntries(status.entries);render();updateStorageStats(status.entries);}
+  }
+}
+window.ovdtDrive?.onSyncStatus?.(setSyncStatus);
+if(window.ovdtDrive){
+  installDriveSettings();
+  window.ovdtDrive.getAppSettings().then(settings=>{
+    document.getElementById('autoSyncEnabled').checked=settings.autoSync;
+    document.getElementById('syncInterval').value=String(settings.syncIntervalMinutes);
+    document.getElementById('driveLetter').value=settings.driveLetter;
+    document.getElementById('driveName').value=settings.driveName;
+    document.getElementById('syncStateTag').textContent=settings.autoSync?'Auto sync on':'Off';
+    document.getElementById('syncStatusText').textContent=settings.autoSync?'Auto sync runs every '+settings.syncIntervalMinutes+' minute(s) while the app is open and a Telegram collection is selected.':'Automatic sync is paused.';
+  }).catch(error=>say(error.message||'Could not load settings.'));
+}
 render();
