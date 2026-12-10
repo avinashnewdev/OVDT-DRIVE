@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, feature/secure-telegram-qr-login]
   pull_request:
-    branches: [main, security/audit-all-dependencies]
+    branches: [main, security/audit-all-dependencies, feature/secure-telegram-qr-login]
 
 permissions:
   contents: read
