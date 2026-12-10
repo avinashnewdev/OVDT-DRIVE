@@ -27,6 +27,30 @@ let appSettingsPath = null;
 let autoSyncTimer = null;
 let syncInProgress = false;
 let lastSyncAt = null;
+let transferHistoryPath = null;
+function readTransferHistory() {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(transferHistoryPath, "utf8"));
+    return Array.isArray(parsed) ? parsed.slice(0, 100) : [];
+  } catch { return []; }
+}
+function recordTransfer(entry) {
+  if (!transferHistoryPath) return;
+  const history = readTransferHistory();
+  history.unshift({
+    id: randomUUID(),
+    kind: entry.kind === "upload" ? "upload" : "download",
+    name: String(entry.name || "File").slice(0, 255),
+    size: Number.isSafeInteger(entry.size) && entry.size >= 0 ? entry.size : 0,
+    status: entry.status === "success" ? "success" : "failed",
+    timestamp: Date.now()
+  });
+  const temporaryPath = transferHistoryPath + ".tmp";
+  fs.writeFileSync(temporaryPath, JSON.stringify(history.slice(0, 100)), { mode: 0o600 });
+  fs.renameSync(temporaryPath, transferHistoryPath);
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("ovdt:transfer-history", history.slice(0, 100));
+}
+
 const DEFAULT_APP_SETTINGS = Object.freeze({ autoSync: false, syncIntervalMinutes: 15, driveLetter: "Z", driveName: "OVDT Cloud" });
 const ALLOWED_SYNC_INTERVALS = new Set([1, 5, 15, 30, 60]);
 function readAppSettings() {
@@ -162,6 +186,7 @@ app.whenReady().then(async () => {
     filePath: path.join(app.getPath("userData"), "telegram-session.bin"),
     safeStorage
   });
+  transferHistoryPath = path.join(app.getPath("userData"), "transfer-history.json");
   appSettingsPath = path.join(app.getPath("userData"), "app-settings.json");
   if (!fs.existsSync(appSettingsPath)) writeAppSettings({ ...DEFAULT_APP_SETTINGS });
 
@@ -184,6 +209,8 @@ app.whenReady().then(async () => {
     const next = { autoSync: input?.autoSync === true, syncIntervalMinutes, driveLetter, driveName };
     writeAppSettings(next); scheduleAutoSync(); return { ...next, lastSyncAt };
   });
+  ipcMain.handle("transfers:history", event => { assertMainWindow(event); return readTransferHistory(); });
+
   ipcMain.handle("telegram:refresh-files", async event => { assertMainWindow(event); if (!activeTelegramProvider || !telegramClient) throw new Error("Connect Telegram and select a storage chat first."); return performAutoSync("manual"); });
 
   ipcMain.handle("telegram:status", async event => {
@@ -355,6 +382,7 @@ app.whenReady().then(async () => {
       handle = null;
       await fs.promises.rename(tempPath, targetPath);
       complete = true;
+      recordTransfer({ kind: "download", name: entry.name, size: transferred, status: "success" });
       return { cancelled: false, fileName: entry.name, bytes: transferred };
     } finally {
       if (handle) await handle.close().catch(() => {});
@@ -493,6 +521,10 @@ app.whenReady().then(async () => {
         });
       }
       const entries = await activeTelegramProvider.list();
+      for (const filePath of selection.filePaths) {
+        const stat = await fs.promises.stat(filePath).catch(() => null);
+        recordTransfer({ kind: "upload", name: path.basename(filePath), size: stat?.size ?? 0, status: "success" });
+      }
       return { cancelled: false, entries };
     } finally {
       endTransfer();
