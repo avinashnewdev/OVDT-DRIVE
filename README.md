@@ -33,6 +33,17 @@ The browser preview is only a design preview. It cannot connect to Telegram. You
 
 **Do not install Dokany 3.x for this version.** This app uses a DokanNet 2.x adapter. If Dokany is already installed, do not install it again unless the app says it is missing.
 
+### Telegram sign-in options
+
+The Windows desktop app supports two Telegram sign-in methods:
+
+- **QR code:** choose **Scan QR code**, enter your Telegram API ID and API Hash, then scan the short-lived code from Telegram on your phone under **Settings → Devices → Link Desktop Device**.
+- **Phone number:** choose **Use phone number**, enter the international-format number, and complete the Telegram login code and 2-step verification prompts if requested.
+
+The QR token is generated and displayed locally by the desktop app. It is not sent to a third-party QR website. API credentials and the resulting session are stored together only through Windows-backed Electron safeStorage. If OS-backed encryption is unavailable, sign-in fails closed instead of writing secrets in plaintext or using a locally stored fallback key.
+
+Never share your API Hash, login code, 2-step verification password, QR token, or session file. The GitHub Pages preview cannot perform Telegram sign-in.
+
 ## 3. Download the Windows app
 
 1. Open the [Windows build page](https://github.com/avinashnewdev/OVDT-DRIVE/actions/runs/48036376294).
