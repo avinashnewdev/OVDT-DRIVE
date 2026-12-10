@@ -65,6 +65,14 @@
 - [ ] Tune read-ahead and cache for 10–30 Mbps connections
 - [ ] Integrate with Infinity Player without forcing full-file downloads
 
+## Phase 5.5 — Drive automation and settings
+- [x] Add configurable automatic Telegram file-list sync intervals (1/5/15/30/60 minutes)
+- [x] Add manual Sync now action and visible sync state/last-sync feedback
+- [x] Persist non-secret application preferences separately from encrypted Telegram credentials
+- [x] Add configurable Windows drive letter with occupied-letter rejection
+- [x] Add configurable File Explorer volume label (apply on next mount)
+- [ ] Verify auto-sync cadence, volume-label display, and letter changes on a real Windows 11 PC with a Telegram test account
+
 ## Phase 6 — Release readiness
 - [ ] Automated tests and independent security review
 - [ ] Dependency and license review
