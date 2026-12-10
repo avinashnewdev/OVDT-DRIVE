@@ -393,7 +393,7 @@ app.whenReady().then(async () => {
       recordTransfer({ kind: "download", name: entry.name, size: transferred, status: "success" });
       return { cancelled: false, fileName: entry.name, bytes: transferred };
     } catch (error) {
-      recordTransfer({ kind: "download", name: typeof entry === "undefined" ? "Download" : entry.name, size: transferred, status: "failed" });
+      recordTransfer({ kind: "download", name: "Download", size: 0, status: "failed" });
       throw error;
     } finally {
       if (handle) await handle.close().catch(() => {});
@@ -537,6 +537,9 @@ app.whenReady().then(async () => {
         recordTransfer({ kind: "upload", name: path.basename(filePath), size: stat?.size ?? 0, status: "success" });
       }
       return { cancelled: false, entries };
+    } catch (error) {
+      recordTransfer({ kind: "upload", name: "Upload batch", size: 0, status: "failed" });
+      throw error;
     } finally {
       endTransfer();
     }
