@@ -9,7 +9,7 @@ test("dashboard uses an external renderer script and blocks inline scripts", () 
   assert.match(html, /script-src 'self'/);
   assert.doesNotMatch(html, /script-src[^>]*'unsafe-inline'/);
   assert.match(html, /<script src="\.\/desktop\/renderer\.js" defer><\/script>/);
-  assert.doesNotMatch(html, /<script(?:\s[^>]*)?>[\s\S]*?window\.ovdtDrive/);
+  assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)[^>]*>[\s\S]*?<\/script>/);
 });
 
 test("dashboard escapes remote file metadata before rendering HTML rows", () => {
