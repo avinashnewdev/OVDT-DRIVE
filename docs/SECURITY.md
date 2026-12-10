@@ -35,6 +35,9 @@
 - Support Telegram QR and phone-based authorization through the main process only. QR tokens are short-lived, generated locally, delivered only to the trusted renderer over a narrow preload event, and never logged or sent to an external QR service.
 - Allow cancellation of in-progress authentication and reject outstanding verification prompts when the user cancels or closes the app. Bound verification input size and reject untrusted IPC senders.
 - Pin the QR encoder dependency and include it in the full npm dependency audit; do not load QR-generation code from a remote CDN.
+- Store non-secret sync and drive preferences separately from Telegram credentials; validate sync intervals, Windows drive letters, and volume labels at the main-process IPC boundary.
+- Run scheduled metadata refresh only while the desktop app is open, the Telegram client is authorized, and a storage chat is selected. Do not sync file contents or persist Telegram secrets in the preferences file.
+- Require the drive to be unmounted before changing its mount letter or volume label; reject occupied drive letters and invalid Windows volume-label characters.
 - Provide a clear local disconnect action that clears encrypted credentials/session data. Explain that this does not revoke the active Telegram session remotely; users must revoke it separately in Telegram Settings → Devices.
 
 ## Telegram privacy note
