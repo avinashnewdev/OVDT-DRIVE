@@ -15,6 +15,7 @@ internal sealed class OvdTFileSystem : IDokanOperations, IDisposable
 {
     private const int StreamBlockSize = 512 * 1024;
     private readonly ICloudStorageProvider _provider;
+    private readonly string _volumeLabel;
     private readonly BoundedRangeCache _cache;
     private readonly object _sync = new();
     private readonly HashSet<CloudFileStream> _openStreams = new();
@@ -22,10 +23,11 @@ internal sealed class OvdTFileSystem : IDokanOperations, IDisposable
     private DateTime _lastRefreshUtc = DateTime.MinValue;
     public string? ActualMountPoint { get; private set; }
 
-    public OvdTFileSystem(ICloudStorageProvider provider, BoundedRangeCache cache)
+    public OvdTFileSystem(ICloudStorageProvider provider, BoundedRangeCache cache, string volumeLabel)
     {
         _provider = provider;
         _cache = cache;
+        _volumeLabel = string.IsNullOrWhiteSpace(volumeLabel) ? "OVDT Cloud" : volumeLabel;
     }
 
     private void Refresh(bool force = false)
@@ -244,7 +246,7 @@ internal sealed class OvdTFileSystem : IDokanOperations, IDisposable
     public NtStatus GetVolumeInformation(out string volumeLabel, out FileSystemFeatures features,
         out string fileSystemName, out uint maximumComponentLength, IDokanFileInfo info)
     {
-        volumeLabel = "OVDT-DRIVE";
+        volumeLabel = _volumeLabel;
         features = FileSystemFeatures.ReadOnlyVolume | FileSystemFeatures.UnicodeOnDisk | FileSystemFeatures.CasePreservedNames;
         fileSystemName = "OVDT";
         maximumComponentLength = 255;
@@ -287,6 +289,7 @@ internal sealed class MountConfig
     public string Url { get; set; } = "";
     public string Token { get; set; } = "";
     public string MountPoint { get; set; } = "Z:\\";
+    public string VolumeLabel { get; set; } = "OVDT Cloud";
 }
 
 internal static class Program
@@ -312,7 +315,10 @@ internal static class Program
         if (config is null || !Uri.TryCreate(config.Url, UriKind.Absolute, out var uri) ||
             uri.Scheme != Uri.UriSchemeHttp || uri.Host != "127.0.0.1" ||
             string.IsNullOrWhiteSpace(config.Token) ||
-            !System.Text.RegularExpressions.Regex.IsMatch(config.MountPoint, "^[A-Za-z]:\\\\?$"))
+            !System.Text.RegularExpressions.Regex.IsMatch(config.MountPoint, "^[A-Za-z]:\\\\?$") ||
+            string.IsNullOrWhiteSpace(config.VolumeLabel) || config.VolumeLabel.Length > 32 ||
+            System.Text.RegularExpressions.Regex.IsMatch(config.VolumeLabel, "[<>:\"/\\\\|?*\\x00-\\x1f]") ||
+            config.VolumeLabel.EndsWith(".") || config.VolumeLabel.EndsWith(" "))
         {
             Console.Error.WriteLine("Invalid local mount configuration.");
             return 2;
@@ -322,7 +328,7 @@ internal static class Program
         {
             using var dokan = new Dokan(new NullLogger());
             using var provider = new LoopbackHttpProvider(config.Url, config.Token);
-            using var fileSystem = new OvdTFileSystem(provider, new BoundedRangeCache(64 * 1024 * 1024));
+            using var fileSystem = new OvdTFileSystem(provider, new BoundedRangeCache(64 * 1024 * 1024), config.VolumeLabel);
             var builder = new DokanInstanceBuilder(dokan)
                 .ConfigureLogger(() => new NullLogger())
                 .ConfigureOptions(options =>
