@@ -43,8 +43,22 @@ jobs:
         run: npm test
       - name: Run offline range-streaming regression sandbox
         run: dotnet run --project src/OVDT.Sandbox/OVDT.Sandbox.csproj -c Release
+      - name: Require a signing certificate for tagged releases
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:WINDOWS_CERTIFICATE)) {
+            throw "Tagged releases require the WINDOWS_CERTIFICATE repository secret. Configure a trusted code-signing certificate before publishing a release."
+          }
       - name: Build Windows installer and portable app
         run: npm run build:win
+        env:
+          CSC_LINK: ${{ secrets.WINDOWS_CERTIFICATE }}
+          CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+      - name: Generate npm CycloneDX SBOM
+        run: npm sbom --sbom-format cyclonedx > release/npm-sbom.json
       - name: Generate SHA-256 checksums
         shell: pwsh
         run: |
