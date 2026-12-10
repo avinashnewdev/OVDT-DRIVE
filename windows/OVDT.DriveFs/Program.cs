@@ -23,7 +23,7 @@ internal sealed class OvdTFileSystem : IDokanOperations, IDisposable
     private DateTime _lastRefreshUtc = DateTime.MinValue;
     public string? ActualMountPoint { get; private set; }
 
-    public OvdTFileSystem(ICloudStorageProvider provider, BoundedRangeCache cache, string volumeLabel)
+    public OvdTFileSystem(ICloudStorageProvider provider, BoundedRangeCache cache, string volumeLabel = "OVDT Cloud")
     {
         _provider = provider;
         _cache = cache;
