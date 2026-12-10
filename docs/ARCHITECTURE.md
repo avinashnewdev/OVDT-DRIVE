@@ -42,6 +42,8 @@ OVDT-DRIVE
 - `LoopbackHttpProvider` adapts the authenticated Node bridge to the .NET provider contract and validates every HTTP Content-Range response.
 - The Dokan adapter uses a shared 64 MiB C# LRU cache and 512 KiB streaming blocks. Node's bridge cache is set to zero capacity to avoid double-caching; it still coalesces identical in-flight reads.
 - The mounted drive is read-only. File uploads, manual downloads, and owner-only deletes are performed through the desktop UI, not through the read-only drive letter.
+- Non-secret app preferences are persisted separately from the encrypted Telegram session. A configurable timer refreshes the selected chat's file index at the selected interval; it never downloads complete file contents as part of metadata sync.
+- The Dokan volume label is configurable and passed over the existing private stdin configuration channel. The drive letter and label changes are applied on the next mount after unmounting.
 - `OVDT.Sandbox` is an offline regression harness that verifies byte-range correctness, cache reuse, and LRU eviction without Telegram credentials or network calls.
 - The .NET publish is not single-file so the DokanNet assembly remains a replaceable separate file for license compliance.
 
