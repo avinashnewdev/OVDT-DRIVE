@@ -65,5 +65,8 @@
     "portable": {
       "artifactName": "${productName}-${version}-Portable-${arch}.${ext}"
     }
+  },
+  "overrides": {
+    "tar": "8.0.2"
   }
 }
