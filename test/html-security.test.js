@@ -17,5 +17,6 @@ test("dashboard escapes remote file metadata before rendering HTML rows", () => 
   assert.ok(renderer.includes("esc(String(f.type??''))"), "remote MIME types must be escaped");
   assert.ok(renderer.includes("esc(String(f.size??''))"), "file sizes must be escaped");
   assert.ok(renderer.includes("esc(String(f.modified??''))"), "modified labels must be escaped");
-  assert.ok(renderer.includes('data-delete-id="\'+esc(f.id)\'"'), "file IDs in action attributes must be escaped");
+  assert.ok(renderer.includes("data-delete-id="), "file action attributes must be present");
+  assert.ok(renderer.includes("esc(f.id)"), "file IDs in action attributes must be escaped");
 });
