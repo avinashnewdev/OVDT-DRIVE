@@ -30,7 +30,7 @@
 - Validate paths and normalize remote filenames before mapping them to Windows paths.
 - Verify downloaded chunks and handle interrupted transfers safely.
 - Pin and review dependencies; commit `package-lock.json` after reviewing a dependency update and generate a software bill of materials for releases.
-- CI runs `npm audit fix` (non-breaking fixes only) followed by a full-tree `npm audit --audit-level=high`. As of the current audit, the high-severity `tar` advisory is auto-fixable without a major dependency downgrade; moderate advisories remain in build tooling and must be reviewed rather than bypassed with `--force`.
+- CI pins the vulnerable transitive `tar` package to patched version 8.0.2, then runs `npm audit fix --audit-level=high` followed by a full-tree `npm audit --audit-level=high`. Moderate advisories remain in packaging dependencies and must be reviewed rather than bypassed with `--force`.
 - Sign release binaries when a suitable code-signing identity is available.
 - Provide a clear local disconnect action that clears encrypted credentials/session data. Explain that this does not revoke the active Telegram session remotely; users must revoke it separately in Telegram Settings → Devices.
 
