@@ -305,3 +305,8 @@ Other project documents:
 ## License
 
 License selection is pending. Until a license is added, all rights are reserved by the repository owner. Do not assume the code is open for reuse.
+
+
+## Telegram sign-in setup
+
+Users only scan a QR code; API ID and API Hash are configured once by the app maintainer. See [Telegram setup for maintainers](docs/TELEGRAM_SETUP.md).
