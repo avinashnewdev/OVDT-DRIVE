@@ -45,7 +45,7 @@ Never share your API Hash, login code, 2-step verification password, QR token, o
 
 **Latest successful CI build — 11 December 2026**
 
-- Workflow run: [Windows desktop build #96](https://github.com/avinashnewdev/OVDT-DRIVE/actions/runs/48704596072)
+- Workflow run: [Windows desktop build #96](https://github.com/avinashnewdev/OVDT-DRIVE/actions/runs/48798783206)
 - Source branch: `main`
 - Commit: `64db1370bb7dc8986e18e1167311736e24ee4b55`
 - CI result: **Success** — dependency audit, desktop checks, automated tests, offline range-streaming regression, Windows installer/portable build, SBOM, checksum generation, and artifact upload all passed.
@@ -55,7 +55,7 @@ Never share your API Hash, login code, 2-step verification password, QR token, o
 
 ### Download this already-built version
 
-1. Open the [successful Windows build #96](https://github.com/avinashnewdev/OVDT-DRIVE/actions/runs/48704596072).
+1. Open the [successful Windows build #96](https://github.com/avinashnewdev/OVDT-DRIVE/actions/runs/48798783206).
 2. Sign in to GitHub if prompted.
 3. Scroll to the **Artifacts** section near the bottom of the run page.
 4. Click **OVDT-DRIVE-Windows** to download the ZIP. Do not click **Re-run jobs**; the successful artifact is already available.
