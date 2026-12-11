@@ -19,3 +19,6 @@ artifacts/
 **/bin/
 **/obj/
 windows/OVDT.DriveFs/publish/
+
+# Generated during Windows builds from repository Actions secrets
+desktop/telegram-app-config.json
