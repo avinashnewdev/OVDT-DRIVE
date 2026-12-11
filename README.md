@@ -37,10 +37,10 @@ The browser preview is only a design preview. It cannot connect to Telegram. You
 
 The Windows desktop app supports two Telegram sign-in methods:
 
-- **QR code:** choose **Scan QR code**, enter your Telegram API ID and API Hash, then scan the short-lived code from Telegram on your phone under **Settings → Devices → Link Desktop Device**.
+- **QR code:** choose **Connect Telegram**, then scan the short-lived code from Telegram on your phone under **Settings → Devices → Link Desktop Device**. End users do not enter API ID, API Hash, or phone number; the app publisher configures Telegram app credentials once for each distributed build.
 - **Phone number:** choose **Use phone number**, enter the international-format number, and complete the Telegram login code and 2-step verification prompts if requested.
 
-The QR token is generated and displayed locally by the desktop app. It is not sent to a third-party QR website. API credentials and the resulting session are stored together only through Windows-backed Electron safeStorage. If OS-backed encryption is unavailable, sign-in fails closed instead of writing secrets in plaintext or using a locally stored fallback key.
+The QR token is generated and displayed locally by the desktop app. It is not sent to a third-party QR website. The user's Telegram authorization session is stored using Windows-backed Electron safeStorage. Publisher-managed API ID/API Hash are packaged as app configuration and must not be treated as server-side secrets. If OS-backed encryption is unavailable, sign-in fails closed instead of writing secrets in plaintext or using a locally stored fallback key.
 
 Never share your API Hash, login code, 2-step verification password, QR token, or session file. The GitHub Pages preview cannot perform Telegram sign-in.
 
@@ -109,7 +109,7 @@ You need your own Telegram API details. These are different from your phone numb
 3. Enter the login code Telegram sends to your Telegram account.
 4. Open **API development tools**.
 5. If asked to create an application, complete the form.
-6. Copy **App api_id** and **App api_hash**.
+6. The app publisher obtains **App api_id** and **App api_hash** and configures them as the repository Actions secrets `OVDT_TELEGRAM_API_ID` and `OVDT_TELEGRAM_API_HASH`. End users skip this step and only scan the QR code.
 
 Keep the API Hash private. Do not post it in GitHub, screenshots, comments, or messages to other people.
 
