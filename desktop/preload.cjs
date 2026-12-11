@@ -1,8 +1,12 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
 const authPromptListeners = new Set();
+const qrListeners = new Set();
 ipcRenderer.on("ovdt:telegram-auth-prompt", (_event, payload) => {
   for (const listener of authPromptListeners) listener(payload);
+});
+ipcRenderer.on("ovdt:telegram-qr", (_event, payload) => {
+  for (const listener of qrListeners) listener(payload);
 });
 const uploadProgressListeners = new Set();
 const downloadProgressListeners = new Set();
@@ -58,10 +62,16 @@ contextBridge.exposeInMainWorld("ovdtDrive", Object.freeze({
     return () => downloadProgressListeners.delete(callback);
   },
   connectTelegram: credentials => ipcRenderer.invoke("telegram:connect", credentials),
+  cancelTelegramLogin: () => ipcRenderer.invoke("telegram:cancel-login"),
   respondToAuthPrompt: response => ipcRenderer.send("telegram:auth-response", response),
   onAuthPrompt: callback => {
     if (typeof callback !== "function") return () => {};
     authPromptListeners.add(callback);
     return () => authPromptListeners.delete(callback);
+  },
+  onTelegramQr: callback => {
+    if (typeof callback !== "function") return () => {};
+    qrListeners.add(callback);
+    return () => qrListeners.delete(callback);
   }
 }));

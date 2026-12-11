@@ -32,6 +32,9 @@
 - Pin and review dependencies; commit `package-lock.json` after reviewing a dependency update and generate a software bill of materials for releases.
 - CI pins the vulnerable transitive `tar` package to patched version 8.0.2 and audits the full dependency tree with `npm audit --audit-level=high`. Moderate advisories remain in packaging dependencies and must be reviewed rather than bypassed with `--force`.
 - Sign release binaries when a suitable code-signing identity is available.
+- Support Telegram QR and phone-based authorization through the main process only. QR tokens are short-lived, generated locally, delivered only to the trusted renderer over a narrow preload event, and never logged or sent to an external QR service.
+- Allow cancellation of in-progress authentication and reject outstanding verification prompts when the user cancels or closes the app. Bound verification input size and reject untrusted IPC senders.
+- Pin the QR encoder dependency and include it in the full npm dependency audit; do not load QR-generation code from a remote CDN.
 - Provide a clear local disconnect action that clears encrypted credentials/session data. Explain that this does not revoke the active Telegram session remotely; users must revoke it separately in Telegram Settings → Devices.
 
 ## Telegram privacy note
