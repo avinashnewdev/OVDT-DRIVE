@@ -49,16 +49,12 @@ table{width:100%;border-collapse:collapse;text-align:left}th{font-size:9px;color
       <div id="telegramCredentials">
         <div class="login-methods" role="group" aria-label="Telegram sign-in method">
           <button class="btn primary" id="telegramQrMode" type="button" aria-pressed="true">Scan QR code</button>
-          <button class="btn" id="telegramPhoneMode" type="button" aria-pressed="false">Use phone number</button>
         </div>
-        <label>Telegram API ID<input id="telegramApiId" inputmode="numeric" type="number" min="1" required placeholder="API ID"></label>
-        <label>Telegram API Hash<input id="telegramApiHash" type="password" autocomplete="off" required placeholder="32-character API Hash"></label>
-        <label id="telegramPhoneLabel" hidden>Phone number<input id="telegramPhone" type="tel" placeholder="+919876543210"></label>
         <div id="telegramQrPanel" class="qr-panel">
           <div class="qr-stage"><img id="telegramQrImage" alt="Telegram login QR code" hidden><span id="telegramQrPlaceholder">QR code will appear here after you start sign-in.</span></div>
-          <p id="telegramQrStatus">Open Telegram on your phone, then go to Settings → Devices → Link Desktop Device.</p>
+          <p id="telegramQrStatus">Open Telegram → Settings → Devices → Link Desktop Device.</p>
         </div>
-        <div class="modal-hint">Get your API ID and Hash from my.telegram.org. Never share your OTP or Telegram session with anyone. OVDT-DRIVE stores the session encrypted using Windows-backed protection.</div>
+        <div class="modal-hint">No API ID, API Hash, phone number, or OTP setup is required before scanning. Telegram may request your 2-step verification password if you have enabled it. Your authorization session stays encrypted on this PC.</div>
       </div>
       <div id="telegramAuthPrompt" hidden>
         <label id="telegramPromptLabel">Enter the code<input id="telegramPromptValue" type="text" autocomplete="one-time-code" required></label>
