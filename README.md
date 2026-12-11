@@ -4,7 +4,7 @@
 
 OVDT-DRIVE lets you browse files stored in a selected Telegram chat or channel from a drive letter in Windows (for example, `R:\\`). It reads file parts when needed instead of intentionally downloading every complete file before streaming.
 
-> **Important:** Version 0.1.0 is an experimental preview, not a finished production product. The Windows installer was built by GitHub Actions, but real-world Windows 11 installation, Telegram account behaviour, and virtual-drive playback still need testing on different PCs. Keep another copy of important files.
+> **Important:** Version 0.1.0 is an experimental preview, not a finished production product. The Windows installer and portable executable have now built successfully in GitHub Actions (Run #86), and the artifact upload is complete. Real-world Windows 11 installation, Telegram account behaviour, Dokany mounting, and virtual-drive playback still need testing on a physical PC. Keep another copy of important files.
 
 ---
 
@@ -12,7 +12,7 @@ OVDT-DRIVE lets you browse files stored in a selected Telegram chat or channel f
 
 | What you need | Link |
 |---|---|
-| Download the Windows build | [Open Windows build and its Artifacts](https://github.com/avinashnewdev/OVDT-DRIVE/actions/workflows/windows-build.yml) |
+| **Latest verified Windows build (Run #86)** | [Download OVDT-DRIVE-Windows from GitHub Actions](https://github.com/avinashnewdev/OVDT-DRIVE/actions/runs/48704596072) |
 | All project releases | [OVDT-DRIVE Releases](https://github.com/avinashnewdev/OVDT-DRIVE/releases) |
 | Project home and source code | [GitHub repository](https://github.com/avinashnewdev/OVDT-DRIVE) |
 | Browser design preview | [Open OVDT-DRIVE preview](https://avinashnewdev.github.io/OVDT-DRIVE/) |
@@ -46,22 +46,51 @@ Never share your API Hash, login code, 2-step verification password, QR token, o
 
 ## 3. Download the Windows app
 
-1. Open the [Windows desktop build workflow](https://github.com/avinashnewdev/OVDT-DRIVE/actions/workflows/windows-build.yml).
-2. Select **Run workflow** on the default branch and start the build.
-3. Wait until the run finishes successfully, then open that run.
-4. Under **Artifacts**, download **OVDT-DRIVE-Windows**. GitHub may ask you to sign in.
-5. Extract the ZIP and verify `SHA256SUMS.txt` before running either executable.
-6. Keep the checksum file with the installer so you can verify the exact build later.
+**Latest verified build — 11 December 2026**
 
-The ZIP contains a Setup installer and a portable executable. Prefer Setup for a normal installation. Artifact downloads are temporary and expire according to the workflow retention setting (currently 14 days); use a published GitHub Release for a durable download. A successful build artifact is not the same as a code-signed or production-certified release.
+- Workflow run: [Windows desktop build #86](https://github.com/avinashnewdev/OVDT-DRIVE/actions/runs/48704596072)
+- Source branch: `main`
+- Commit: `6293df2e5d9492cf0599e190a53198eee9993494`
+- CI result: **Success** — dependency audit, desktop checks, automated tests, offline range-streaming regression, Windows installer/portable build, SBOM, checksum generation, and artifact upload all passed.
+- Artifact name: `OVDT-DRIVE-Windows` (approximately 460 MiB)
+- Artifact SHA-256: `75493ac6aa00a32034592cc814543532c40b505acdb6a842e34a93c258afd676`
+- Artifact expiry shown by GitHub: **25 December 2026**. Download it before expiry.
+
+### Download this already-built version
+
+1. Open the [verified Windows build #86](https://github.com/avinashnewdev/OVDT-DRIVE/actions/runs/48704596072).
+2. Sign in to GitHub if prompted.
+3. Scroll to the **Artifacts** section near the bottom of the run page.
+4. Click **OVDT-DRIVE-Windows** to download the ZIP. Do not click **Re-run jobs**; the successful artifact is already available.
+5. Extract the ZIP to a normal folder, such as Downloads or Desktop.
+6. Inside the extracted folder, keep `SHA256SUMS.txt` and `npm-sbom.json` with the installer. Verify the installer checksum before running it.
+
+### If the artifact has expired
+
+Open the [Windows desktop build workflow](https://github.com/avinashnewdev/OVDT-DRIVE/actions/workflows/windows-build.yml), choose **Run workflow** on `main`, and wait for a green successful run. Open that run and download its `OVDT-DRIVE-Windows` artifact. Each workflow artifact is temporary (currently retained for 14 days). A durable public download requires a separately published GitHub Release; do not assume an Actions artifact is a permanent release asset.
+
+The ZIP contains these x64 files for version `0.1.0`:
+
+- `OVDT-DRIVE-0.1.0-Setup-x64.exe` — normal Windows installer (recommended).
+- `OVDT-DRIVE-0.1.0-Portable-x64.exe` — portable app; run it from an extracted folder. It does not install a Start Menu/Desktop shortcut.
+- `SHA256SUMS.txt` — SHA-256 checksums for files in the build output.
+- `npm-sbom.json` — software bill of materials.
+
+A successful CI build is not proof of real-PC compatibility or a code-signed/production-certified release.
 
 ## 4. Install OVDT-DRIVE
 
-1. Open the extracted folder.
-2. Double-click `OVDT-DRIVE-0.1.0-Setup-x64.exe`.
-3. If Windows asks whether the app may make changes, continue only if you are sure you opened the OVDT-DRIVE installer you downloaded.
-4. Follow the installer screens. Keep the suggested options unless you have a reason to change them.
-5. When installation finishes, open **OVDT-DRIVE** from the Desktop shortcut or Windows Start menu.
+1. Make sure you have installed **Dokany 2.3.1.1000 (2.x)** first (see [Requirements](#2-what-you-need)). Restart Windows if the Dokany installer requests it.
+2. Open the folder where you extracted `OVDT-DRIVE-Windows`.
+3. (Recommended) Verify the installer hash against the matching line in `SHA256SUMS.txt`. In PowerShell, run `Get-FileHash .\\OVDT-DRIVE-0.1.0-Setup-x64.exe -Algorithm SHA256` and compare the `Hash` value with the `OVDT-DRIVE-0.1.0-Setup-x64.exe` entry in `SHA256SUMS.txt`. Do not run the file if the hashes differ.
+4. Double-click `OVDT-DRIVE-0.1.0-Setup-x64.exe`.
+5. If Windows asks whether the app may make changes, continue only if the filename and checksum match the downloaded build.
+6. Follow the installer screens. You can change the installation folder; keep the suggested options if unsure.
+7. When installation finishes, open **OVDT-DRIVE** from the Desktop shortcut or Windows Start menu.
+
+### Use the portable version instead
+
+If you do not want a normal installation, run `OVDT-DRIVE-0.1.0-Portable-x64.exe` from the extracted folder. Keep the folder together and do not delete it while using the app. The portable build does not create the normal installer shortcuts. Dokany is still a separate prerequisite for mounting the virtual drive.
 
 ### Windows security warning
 
