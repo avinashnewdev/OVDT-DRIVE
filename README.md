@@ -4,7 +4,7 @@
 
 OVDT-DRIVE lets you browse files stored in a selected Telegram chat or channel from a drive letter in Windows (for example, `R:\\`). It reads file parts when needed instead of intentionally downloading every complete file before streaming.
 
-> **Important:** Version 0.1.0 is an experimental preview, not a finished production product. The Windows installer and portable executable have now built successfully in GitHub Actions (Run #98), and the artifact upload is complete. This is an experimental unsigned preview; physical Windows 11 validation is still required. Real-world Windows 11 installation, Telegram account behaviour, Dokany mounting, and virtual-drive playback still need testing on a physical PC. Keep another copy of important files.
+> **Important:** Version 0.1.0 is an experimental preview, not a finished production product. The Windows installer and portable executable have built successfully in GitHub Actions. Open the Windows build workflow and choose the newest completed successful run to download its artifact. This is an experimental unsigned preview; physical Windows 11 validation is still required. Real-world Windows 11 installation, Telegram account behaviour, Dokany mounting, and virtual-drive playback still need testing on a physical PC. Keep another copy of important files.
 
 ---
 
@@ -12,14 +12,14 @@ OVDT-DRIVE lets you browse files stored in a selected Telegram chat or channel f
 
 | What you need | Link |
 |---|---|
-| **Latest Windows build (Run #98)** | [Download OVDT-DRIVE-Windows from GitHub Actions](https://github.com/avinashnewdev/OVDT-DRIVE/actions/runs/48801227055) |
+| **Latest successful Windows build** | [Open Windows build workflow and download its newest successful artifact](https://github.com/avinashnewdev/OVDT-DRIVE/actions/workflows/windows-build.yml) |
 | All project releases | [OVDT-DRIVE Releases](https://github.com/avinashnewdev/OVDT-DRIVE/releases) |
 | Project home and source code | [GitHub repository](https://github.com/avinashnewdev/OVDT-DRIVE) |
 | Browser design preview | [Open OVDT-DRIVE preview](https://avinashnewdev.github.io/OVDT-DRIVE/) |
 | Get Telegram API ID and API Hash | [Telegram API website](https://my.telegram.org) |
 | Required Windows drive support | [Dokany 2.3.1.1000 official release](https://github.com/dokan-dev/dokany/releases/tag/v2.3.1.1000) |
 | Developer build instructions | [Windows build guide](docs/BUILDING.md) |
-| Report a problem | [GitHub Issues](https://github.com/avinashnewdev/OVDT-DRIVE/issues) |
+| Security analysis | [CodeQL runs](https://github.com/avinashnewdev/OVDT-DRIVE/actions/workflows/codeql.yml) · [Secret scans](https://github.com/avinashnewdev/OVDT-DRIVE/actions/workflows/secret-scan.yml) |\n| Report a problem | [GitHub Issues](https://github.com/avinashnewdev/OVDT-DRIVE/issues) |
 
 The browser preview is only a design preview. It cannot connect to Telegram. You need the Windows desktop app for Telegram and virtual-drive features.
 
@@ -43,28 +43,17 @@ Never share your API Hash, login code, 2-step verification password, QR token, o
 
 ## 3. Download the Windows app
 
-**Latest successful CI build — 11 December 2026**
+**Use the newest completed successful Windows build.**
 
-- Workflow run: [Windows desktop build #98](https://github.com/avinashnewdev/OVDT-DRIVE/actions/runs/48801227055)
-- Source branch: `main`
-- Commit: `b17b5f72b64d07ba246e13732c99dc4276aac8fa`
-- CI result: **Success** — dependency audit, desktop checks, automated tests, offline range-streaming regression, Windows installer/portable build, SBOM, checksum generation, and artifact upload all passed.
-- Artifact name: `OVDT-DRIVE-Windows` (approximately 460 MiB)
-- GitHub Actions artifact archive SHA-256 (from GitHub artifact metadata): `9fa9196eb779972e50a7663e38339246ca2e2bb8de9ebbaf0acba1d8422fb777`
-- Artifact expiry shown by GitHub: **25 December 2026**. Download it before expiry.
+1. Open the [Windows desktop build workflow](https://github.com/avinashnewdev/OVDT-DRIVE/actions/workflows/windows-build.yml).
+2. Select the newest run with a green **Success** result. Do not select a queued, running, cancelled, or failed run.
+3. Open that run and sign in to GitHub if prompted.
+4. Scroll to the **Artifacts** section near the bottom of the run page.
+5. Click **OVDT-DRIVE-Windows** to download the ZIP.
+6. Extract the ZIP to a normal folder, such as Downloads or Desktop.
+7. Keep `SHA256SUMS.txt` and `npm-sbom.json` with the installer. Verify the installer checksum before running it.
 
-### Download this already-built version
-
-1. Open the [successful Windows build #98](https://github.com/avinashnewdev/OVDT-DRIVE/actions/runs/48801227055).
-2. Sign in to GitHub if prompted.
-3. Scroll to the **Artifacts** section near the bottom of the run page.
-4. Click **OVDT-DRIVE-Windows** to download the ZIP. Do not click **Re-run jobs**; the successful artifact is already available.
-5. Extract the ZIP to a normal folder, such as Downloads or Desktop.
-6. Inside the extracted folder, keep `SHA256SUMS.txt` and `npm-sbom.json` with the installer. Verify the installer checksum before running it.
-
-### If the artifact has expired
-
-Open the [Windows desktop build workflow](https://github.com/avinashnewdev/OVDT-DRIVE/actions/workflows/windows-build.yml), choose **Run workflow** on `main`, and wait for a green successful run. Open that run and download its `OVDT-DRIVE-Windows` artifact. Each workflow artifact is temporary (currently retained for 14 days). A durable public download requires a separately published GitHub Release; do not assume an Actions artifact is a permanent release asset.
+GitHub Actions artifacts are temporary (currently retained for 14 days). A durable public download requires a separately published GitHub Release; do not assume an Actions artifact is a permanent release asset.
 
 The ZIP contains these x64 files for version `0.1.0`:
 
