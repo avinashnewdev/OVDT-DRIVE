@@ -167,6 +167,17 @@ function requestAuthInput(promptType) {
   });
 }
 
+function loadTelegramAppConfig() {
+  let fileConfig = {};
+  try {
+    fileConfig = JSON.parse(fs.readFileSync(path.join(__dirname, "telegram-app-config.json"), "utf8"));
+  } catch {}
+  const apiId = Number(fileConfig.apiId ?? process.env.OVDT_TELEGRAM_API_ID);
+  const apiHash = String(fileConfig.apiHash ?? process.env.OVDT_TELEGRAM_API_HASH ?? "").trim();
+  if (!Number.isSafeInteger(apiId) || apiId <= 0 || !/^[a-fA-F0-9]{32}$/.test(apiHash)) return null;
+  return { apiId, apiHash };
+}
+
 function parseSavedSession(raw) {
   if (!raw) return null;
   try {
@@ -307,7 +318,7 @@ app.whenReady().then(async () => {
   ipcMain.handle("telegram:status", async event => {
     assertMainWindow(event);
     const saved = parseSavedSession(await sessionStore.load());
-    return { connected: Boolean(telegramClient), saved: Boolean(saved) };
+    return { connected: Boolean(telegramClient), saved: Boolean(saved), configured: Boolean(loadTelegramAppConfig()) };
   });
 
   ipcMain.handle("telegram:resume", async event => {
@@ -328,15 +339,10 @@ app.whenReady().then(async () => {
   ipcMain.handle("telegram:connect", async (event, credentials) => {
     assertMainWindow(event);
     if (loginInProgress || telegramClient) throw new Error("A Telegram login is already running or the account is connected.");
-    const apiId = Number(credentials?.apiId);
-    const apiHash = String(credentials?.apiHash ?? "").trim();
-    const method = credentials?.method === "qr" ? "qr" : "phone";
-    const phoneNumber = String(credentials?.phoneNumber ?? "").trim();
-    if (!Number.isSafeInteger(apiId) || apiId <= 0) throw new Error("Enter a valid Telegram API ID.");
-    if (!/^[a-fA-F0-9]{32}$/.test(apiHash)) throw new Error("Enter the 32-character API Hash from my.telegram.org.");
-    if (method === "phone" && !/^\+[1-9]\d{7,14}$/.test(phoneNumber)) {
-      throw new Error("Enter your phone number in international format, for example +919876543210.");
-    }
+    const appConfig = loadTelegramAppConfig();
+    if (!appConfig) throw new Error("Telegram is not configured in this build yet. Please install an OVDT-DRIVE build configured by the app publisher.");
+    const { apiId, apiHash } = appConfig;
+    const method = "qr";
 
     loginInProgress = true;
     loginCancelled = false;
@@ -364,15 +370,6 @@ app.whenReady().then(async () => {
           },
           password: async () => requestAuthInput("password"),
           abortSignal: controller.signal
-        });
-      } else {
-        await client.start({
-          phoneNumber: async () => phoneNumber,
-          phoneCode: async () => requestAuthInput("code"),
-          password: async () => requestAuthInput("password"),
-          emailAddress: async () => requestAuthInput("email"),
-          emailVerification: async () => requestAuthInput("email-code"),
-          onError: () => {}
         });
       }
 
