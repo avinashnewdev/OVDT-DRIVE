@@ -44,6 +44,9 @@ OVDT-DRIVE
 - The mounted drive is read-only. File uploads, manual downloads, and owner-only deletes are performed through the desktop UI, not through the read-only drive letter.
 - Non-secret app preferences are persisted separately from the encrypted Telegram session. A configurable timer refreshes the selected chat's file index at the selected interval; it never downloads complete file contents as part of metadata sync.
 - The Dokan volume label is configurable and passed over the existing private stdin configuration channel. The drive letter and label changes are applied on the next mount after unmounting.
+- The Electron main process restores an existing encrypted Telegram session on startup; teleproto connection retries remain bounded. The UI does not receive session material.
+- Transfer history is a bounded local metadata log. Explicit offline pins are downloaded into a dedicated app-data directory with free-space checks, temporary-file cleanup, and byte-count verification. Unpin removes only the local copy.
+- The .NET filesystem core is provider-neutral, but the currently enabled Node-side account provider is Telegram only. Google Drive and OneDrive require separate OAuth/token-storage/provider adapters and are not advertised as available.
 - `OVDT.Sandbox` is an offline regression harness that verifies byte-range correctness, cache reuse, and LRU eviction without Telegram credentials or network calls.
 - The .NET publish is not single-file so the DokanNet assembly remains a replaceable separate file for license compliance.
 

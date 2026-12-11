@@ -2,7 +2,7 @@ name: Core checks
 
 on:
   push:
-    branches: [main, feature/secure-telegram-qr-login, feature/auto-sync-drive-settings]
+    branches: [main, feature/secure-telegram-qr-login, feature/auto-sync-drive-settings, feature/reliability-offline-history]
   pull_request:
     branches: [main, security/audit-all-dependencies, feature/secure-telegram-qr-login, feature/auto-sync-drive-settings]
 

@@ -151,6 +151,15 @@ Open the mounted drive in File Explorer and double-click a file, or open it from
 
 This action saves a complete copy to the location you choose. You can then open it without an internet connection.
 
+### Pin a file for offline use
+
+1. In **My Drive**, choose **Pin offline** on a file.
+2. OVDT checks available disk space and downloads a complete local copy into its app data folder.
+3. Open **Offline files** in the sidebar to see pinned copies.
+4. Choose **Remove** to delete only the local pinned copy. The Telegram original remains untouched.
+
+Offline pins intentionally use local disk space. They are separate from the RAM-only streaming cache; pin only files you want available without an internet connection.
+
 ## 8. Does streaming fill C: or D:?
 
 OVDT-DRIVE is designed to read only the requested parts of a file instead of saving a complete video to C: or D: first.
@@ -186,6 +195,12 @@ In the Windows desktop app, open **Settings** to configure:
 
 Settings are stored locally as non-secret app preferences. Telegram credentials and session data remain in the separate Windows-backed encrypted session store. Scheduled sync runs only while the desktop app is running, Telegram is connected, and a storage chat is selected; it is not a Windows background service.
 
+Transfer reliability:
+- The app automatically attempts to restore an encrypted Telegram session when it starts. The Telegram client also has bounded connection retries.
+- Interrupted downloads are retried up to two additional times only for recognized transient network failures. Partial temporary files are removed before retry.
+- Uploads are not blindly retried because a timeout can happen after Telegram accepted the upload, which could create duplicates.
+- The **Recent** page stores the last 100 transfer records locally. It records file names, sizes, status, and timestamps, not local file paths or Telegram session secrets.
+
 ## 10. What is available in this version?
 
 | Feature | Current state |
@@ -198,7 +213,10 @@ Settings are stored locally as non-secret app preferences. Telegram credentials 
 | Delete your own uploaded messages after confirmation | Implemented |
 | Mount a Windows virtual drive | Implemented in the app; real-PC testing still needed |
 | Auto sync interval and manual refresh | Implemented; live Telegram timing still needs Windows/account testing |
-| Change drive letter and File Explorer volume name | Implemented; requires unmount/remount; real Windows test pending |
+| Change drive letter and File Explorer volume name | Implemented; requires unmount/remount; real Windows test pending ||
+| Automatic session restore and bounded download retries | Implemented; real Telegram network testing pending ||
+| Transfer history and explicit offline pins | Implemented; local disk usage is user-controlled ||
+| Google Drive / OneDrive connectors | Planned; not available in this build |
 | Read-only virtual drive | Implemented |
 | Partial/range-based file reads | Implemented in the core |
 | Permanent full-file streaming cache on C: or D: | Not used by OVDT-DRIVE's current streaming cache |

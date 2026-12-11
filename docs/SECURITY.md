@@ -38,6 +38,9 @@
 - Store non-secret sync and drive preferences separately from Telegram credentials; validate sync intervals, Windows drive letters, and volume labels at the main-process IPC boundary.
 - Run scheduled metadata refresh only while the desktop app is open, the Telegram client is authorized, and a storage chat is selected. Do not sync file contents or persist Telegram secrets in the preferences file.
 - Require the drive to be unmounted before changing its mount letter or volume label; reject occupied drive letters and invalid Windows volume-label characters.
+- Keep transfer history in a separate local metadata file containing only bounded names, sizes, states, and timestamps; do not persist local download paths, OTPs, API hashes, or Telegram session strings.
+- Write offline pins to a dedicated app-data folder using a temporary file, verify the received byte count against Telegram metadata, check free disk space first, and expose only basename-validated removal operations. Removing a pin must never delete the Telegram original.
+- Retry only transient download network failures, remove partial files before retry, and do not blindly retry uploads because the server may already have accepted a timed-out upload.
 - Provide a clear local disconnect action that clears encrypted credentials/session data. Explain that this does not revoke the active Telegram session remotely; users must revoke it separately in Telegram Settings → Devices.
 
 ## Telegram privacy note

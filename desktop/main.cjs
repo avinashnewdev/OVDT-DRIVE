@@ -27,6 +27,43 @@ let appSettingsPath = null;
 let autoSyncTimer = null;
 let syncInProgress = false;
 let lastSyncAt = null;
+let transferHistoryPath = null;
+let offlinePinsDirectory = null;
+let offlinePinsIndexPath = null;
+function readTransferHistory() {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(transferHistoryPath, "utf8"));
+    return Array.isArray(parsed) ? parsed.slice(0, 100) : [];
+  } catch { return []; }
+}
+function readOfflinePins() {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(offlinePinsIndexPath, "utf8"));
+    return Array.isArray(parsed) ? parsed.filter(item => item && typeof item.fileName === "string" && path.basename(item.fileName) === item.fileName).slice(0, 500) : [];
+  } catch { return []; }
+}
+function writeOfflinePins(items) {
+  const temporaryPath = offlinePinsIndexPath + ".tmp";
+  fs.writeFileSync(temporaryPath, JSON.stringify(items.slice(0, 500), null, 2), { mode: 0o600 });
+  fs.renameSync(temporaryPath, offlinePinsIndexPath);
+}
+function recordTransfer(entry) {
+  if (!transferHistoryPath) return;
+  const history = readTransferHistory();
+  history.unshift({
+    id: randomUUID(),
+    kind: entry.kind === "upload" ? "upload" : "download",
+    name: String(entry.name || "File").slice(0, 255),
+    size: Number.isSafeInteger(entry.size) && entry.size >= 0 ? entry.size : 0,
+    status: entry.status === "success" ? "success" : "failed",
+    timestamp: Date.now()
+  });
+  const temporaryPath = transferHistoryPath + ".tmp";
+  fs.writeFileSync(temporaryPath, JSON.stringify(history.slice(0, 100)), { mode: 0o600 });
+  fs.renameSync(temporaryPath, transferHistoryPath);
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("ovdt:transfer-history", history.slice(0, 100));
+}
+
 const DEFAULT_APP_SETTINGS = Object.freeze({ autoSync: false, syncIntervalMinutes: 15, driveLetter: "Z", driveName: "OVDT Cloud" });
 const ALLOWED_SYNC_INTERVALS = new Set([1, 5, 15, 30, 60]);
 function readAppSettings() {
@@ -162,6 +199,10 @@ app.whenReady().then(async () => {
     filePath: path.join(app.getPath("userData"), "telegram-session.bin"),
     safeStorage
   });
+  transferHistoryPath = path.join(app.getPath("userData"), "transfer-history.json");
+  offlinePinsDirectory = path.join(app.getPath("userData"), "offline-pins");
+  offlinePinsIndexPath = path.join(app.getPath("userData"), "offline-pins.json");
+  fs.mkdirSync(offlinePinsDirectory, { recursive: true });
   appSettingsPath = path.join(app.getPath("userData"), "app-settings.json");
   if (!fs.existsSync(appSettingsPath)) writeAppSettings({ ...DEFAULT_APP_SETTINGS });
 
@@ -184,6 +225,83 @@ app.whenReady().then(async () => {
     const next = { autoSync: input?.autoSync === true, syncIntervalMinutes, driveLetter, driveName };
     writeAppSettings(next); scheduleAutoSync(); return { ...next, lastSyncAt };
   });
+  ipcMain.handle("transfers:history", event => { assertMainWindow(event); return readTransferHistory(); });
+  ipcMain.handle("offline-pins:list", event => {
+    assertMainWindow(event);
+    return readOfflinePins().map(({ fileName, name, size, pinnedAt }) => ({ fileName, name, size, pinnedAt }));
+  });
+  ipcMain.handle("offline-pins:remove", async (event, fileName) => {
+    assertMainWindow(event);
+    if (typeof fileName !== "string" || path.basename(fileName) !== fileName) throw new Error("Invalid offline pin.");
+    const pins = readOfflinePins();
+    const pin = pins.find(item => item.fileName === fileName);
+    if (!pin) throw new Error("Offline pin not found.");
+    await fs.promises.rm(path.join(offlinePinsDirectory, pin.fileName), { force: true });
+    writeOfflinePins(pins.filter(item => item.fileName !== fileName));
+    return readOfflinePins();
+  });
+  ipcMain.handle("telegram:pin-file", async (event, fileId) => {
+    assertMainWindow(event);
+    if (!telegramClient || !activeTelegramProvider || !activeChatEntity) throw new Error("Connect Telegram and select a storage chat first.");
+    if (transferInProgress) throw new Error("Another Telegram transfer is already in progress.");
+    if (typeof fileId !== "string" || !fileId.startsWith("tgmsg:")) throw new Error("Invalid Telegram file identifier.");
+    const separator = fileId.lastIndexOf(":");
+    const sourceChatKey = decodeURIComponent(fileId.slice(6, separator));
+    const messageId = Number(fileId.slice(separator + 1));
+    if (sourceChatKey !== selectedChatKey || !Number.isSafeInteger(messageId) || messageId <= 0) throw new Error("This file does not belong to the selected Telegram chat.");
+    const existing = readOfflinePins().find(item => item.fileId === fileId);
+    if (existing && fs.existsSync(path.join(offlinePinsDirectory, existing.fileName))) return { alreadyPinned: true, pins: readOfflinePins() };
+    beginTransfer();
+    let tempPath = null;
+    let handle = null;
+    try {
+      const entry = await activeTelegramProvider.stat(fileId);
+      if (!Number.isSafeInteger(entry.size) || entry.size < 0) throw new Error("Telegram returned an invalid file size.");
+      const disk = await fs.promises.statfs(offlinePinsDirectory);
+      const freeBytes = Number(disk.bavail) * Number(disk.bsize);
+      if (freeBytes < entry.size + Math.max(16 * 1024 * 1024, Math.ceil(entry.size * 0.03))) throw new Error("Not enough free disk space to pin this file offline.");
+      const messages = await telegramClient.getMessages(activeChatEntity, { ids: messageId });
+      const message = messages?.[0];
+      if (!message) throw new Error("The Telegram file message could not be found.");
+      const safeName = path.basename(entry.name).replace(/[<>:"/\\|?*\x00-\x1f]/g, "_").replace(/[. ]+$/g, "").slice(0, 150) || "telegram-file";
+      const fileName = randomUUID().slice(0, 8) + "-" + messageId + "-" + safeName;
+      const targetPath = path.join(offlinePinsDirectory, fileName);
+      tempPath = targetPath + "." + randomUUID() + ".ovdt-partial";
+      handle = await fs.promises.open(tempPath, "wx");
+      let transferred = 0;
+      if (entry.size > 0) {
+        for await (const part of telegramClient.iterDownload(message, { offset: 0, limit: entry.size, requestSize: 512 * 1024 })) {
+          const chunk = Buffer.from(part);
+          let offset = 0;
+          while (offset < chunk.length) {
+            const result = await handle.write(chunk, offset, chunk.length - offset, null);
+            if (result.bytesWritten <= 0) throw new Error("Could not write the offline pin to disk.");
+            offset += result.bytesWritten;
+          }
+          transferred += chunk.length;
+          if (transferred > entry.size) throw new Error("Telegram returned more data than the expected file size.");
+          if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("ovdt:telegram-download-progress", { fileName: entry.name, transferred, total: entry.size, progress: entry.size ? transferred / entry.size : 1, pinning: true });
+        }
+      }
+      if (transferred !== entry.size) throw new Error("The offline pin download was incomplete.");
+      await handle.sync(); await handle.close(); handle = null;
+      await fs.promises.rename(tempPath, targetPath); tempPath = null;
+      const pins = readOfflinePins().filter(item => item.fileId !== fileId);
+      pins.unshift({ fileId, fileName, name: entry.name, size: entry.size, pinnedAt: Date.now() });
+      writeOfflinePins(pins);
+      recordTransfer({ kind: "download", name: entry.name + " (offline pin)", size: transferred, status: "success" });
+      return { alreadyPinned: false, pins: readOfflinePins() };
+    } catch (error) {
+      recordTransfer({ kind: "download", name: "Offline pin", size: 0, status: "failed" });
+      throw error;
+    } finally {
+      if (handle) await handle.close().catch(() => {});
+      if (tempPath) await fs.promises.rm(tempPath, { force: true }).catch(() => {});
+      endTransfer();
+    }
+  });
+
+
   ipcMain.handle("telegram:refresh-files", async event => { assertMainWindow(event); if (!activeTelegramProvider || !telegramClient) throw new Error("Connect Telegram and select a storage chat first."); return performAutoSync("manual"); });
 
   ipcMain.handle("telegram:status", async event => {
@@ -319,43 +437,55 @@ app.whenReady().then(async () => {
       if (!message) throw new Error("The Telegram file message could not be found.");
 
       const targetPath = selection.filePath;
-      tempPath = path.join(path.dirname(targetPath),
-        "." + path.basename(targetPath) + "." + randomUUID() + ".ovdt-partial");
       let transferred = 0;
-      handle = await fs.promises.open(tempPath, "wx");
-      if (entry.size > 0) {
-        for await (const part of telegramClient.iterDownload(message, {
-          offset: 0,
-          limit: entry.size,
-          requestSize: 512 * 1024
-        })) {
-          const chunk = Buffer.from(part);
-          let chunkOffset = 0;
-          while (chunkOffset < chunk.length) {
-            const result = await handle.write(chunk, chunkOffset, chunk.length - chunkOffset, null);
-            if (result.bytesWritten <= 0) throw new Error("The download could not write more data to disk.");
-            chunkOffset += result.bytesWritten;
+      let completedDownload = false;
+      for (let attempt = 1; attempt <= 3 && !completedDownload; attempt++) {
+        tempPath = path.join(path.dirname(targetPath),
+          "." + path.basename(targetPath) + "." + randomUUID() + ".ovdt-partial");
+        transferred = 0;
+        try {
+          handle = await fs.promises.open(tempPath, "wx");
+          if (entry.size > 0) {
+            for await (const part of telegramClient.iterDownload(message, {
+              offset: 0, limit: entry.size, requestSize: 512 * 1024
+            })) {
+              const chunk = Buffer.from(part);
+              let chunkOffset = 0;
+              while (chunkOffset < chunk.length) {
+                const result = await handle.write(chunk, chunkOffset, chunk.length - chunkOffset, null);
+                if (result.bytesWritten <= 0) throw new Error("The download could not write more data to disk.");
+                chunkOffset += result.bytesWritten;
+              }
+              transferred += chunk.length;
+              if (transferred > entry.size) throw new Error("Telegram returned more data than the file size.");
+              if (mainWindow && !mainWindow.isDestroyed()) {
+                mainWindow.webContents.send("ovdt:telegram-download-progress", {
+                  fileName: entry.name, transferred, total: entry.size,
+                  progress: entry.size > 0 ? transferred / entry.size : 1, attempt, maxAttempts: 3
+                });
+              }
+            }
           }
-          transferred += chunk.length;
-          if (transferred > entry.size) throw new Error("Telegram returned more data than the file size.");
-          if (mainWindow && !mainWindow.isDestroyed()) {
-            mainWindow.webContents.send("ovdt:telegram-download-progress", {
-              fileName: entry.name,
-              transferred,
-              total: entry.size,
-              progress: entry.size > 0 ? transferred / entry.size : 1
-            });
-          }
+          if (transferred !== entry.size) throw new Error("The download was incomplete.");
+          await handle.sync();
+          await handle.close();
+          handle = null;
+          completedDownload = true;
+        } catch (error) {
+          if (handle) { await handle.close().catch(() => {}); handle = null; }
+          if (tempPath) await fs.promises.rm(tempPath, { force: true }).catch(() => {});
+          const retryable = /ECONNRESET|ETIMEDOUT|EAI_AGAIN|ENETUNREACH|socket|network|connection.*closed|temporarily unavailable|download was incomplete/i.test(String(error?.code || "") + " " + String(error?.message || ""));
+          if (!retryable || attempt === 3) throw error;
+          await new Promise(resolve => setTimeout(resolve, attempt * 750));
         }
       }
-      if (transferred !== entry.size)
-        throw new Error("The download was incomplete. The temporary file will be removed.");
-      await handle.sync();
-      await handle.close();
-      handle = null;
       await fs.promises.rename(tempPath, targetPath);
       complete = true;
+      recordTransfer({ kind: "download", name: entry.name, size: transferred, status: "success" });
       return { cancelled: false, fileName: entry.name, bytes: transferred };
+    } catch (error) {
+      recordTransfer({ kind: "download", name: "Download", size: 0, status: "failed" });
+      throw error;
     } finally {
       if (handle) await handle.close().catch(() => {});
       if (!complete && tempPath) await fs.promises.rm(tempPath, { force: true }).catch(() => {});
@@ -491,9 +621,14 @@ app.whenReady().then(async () => {
             }
           }
         });
+        const stat = await fs.promises.stat(filePath).catch(() => null);
+        recordTransfer({ kind: "upload", name: fileName, size: stat?.size ?? 0, status: "success" });
       }
       const entries = await activeTelegramProvider.list();
       return { cancelled: false, entries };
+    } catch (error) {
+      recordTransfer({ kind: "upload", name: "Upload batch", size: 0, status: "failed" });
+      throw error;
     } finally {
       endTransfer();
     }
