@@ -7,12 +7,12 @@ import { EncryptedSessionStore } from "../src/security/encrypted-session-store.j
 
 function fakeSafeStorage() {
   return {
-    isEncryptionAvailable: () => true,
-    encryptString: value => Buffer.from("encrypted:" + value, "utf8"),
-    decryptString: bytes => {
+    isAsyncEncryptionAvailable: async () => true,
+    encryptStringAsync: async value => Buffer.from("encrypted:" + value, "utf8"),
+    decryptStringAsync: async bytes => {
       const value = Buffer.from(bytes).toString("utf8");
       if (!value.startsWith("encrypted:")) throw new Error("invalid ciphertext");
-      return value.slice("encrypted:".length);
+      return { result: value.slice("encrypted:".length), shouldReEncrypt: false };
     }
   };
 }
@@ -36,7 +36,7 @@ test("stores encrypted bytes and reloads the original session", async () => {
 test("refuses to save when OS encryption is unavailable", async () => {
   const dir = await mkdtemp(join(tmpdir(), "ovdt-session-"));
   try {
-    const safeStorage = { ...fakeSafeStorage(), isEncryptionAvailable: () => false };
+    const safeStorage = { ...fakeSafeStorage(), isAsyncEncryptionAvailable: async () => false };
     const store = new EncryptedSessionStore({ filePath: join(dir, "session.bin"), safeStorage });
     await assert.rejects(store.save("secret"), /refusing to store a plaintext/i);
   } finally {
@@ -48,10 +48,26 @@ test("does not decrypt when OS encryption is unavailable", async () => {
   const dir = await mkdtemp(join(tmpdir(), "ovdt-session-"));
   try {
     const filePath = join(dir, "session.bin");
-    await (await import("node:fs/promises")).writeFile(filePath, "ciphertext");
-    const safeStorage = { ...fakeSafeStorage(), isEncryptionAvailable: () => false };
+    await writeFile(filePath, "ciphertext");
+    const safeStorage = { ...fakeSafeStorage(), isAsyncEncryptionAvailable: async () => false };
     const store = new EncryptedSessionStore({ filePath, safeStorage });
     await assert.rejects(store.load(), /refusing to decrypt/i);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("requires asynchronous safeStorage instead of deprecated synchronous APIs", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "ovdt-session-"));
+  try {
+    assert.throws(() => new EncryptedSessionStore({
+      filePath: join(dir, "session.bin"),
+      safeStorage: {
+        isEncryptionAvailable: () => true,
+        encryptString: value => Buffer.from(value),
+        decryptString: bytes => Buffer.from(bytes).toString("utf8")
+      }
+    }), /asynchronous safeStorage APIs are required/i);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

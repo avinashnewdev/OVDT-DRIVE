@@ -15,12 +15,13 @@ From the repository root in PowerShell:
 
 ```powershell
 npm install
+npm audit --audit-level=high
 dotnet run --project src/OVDT.Sandbox/OVDT.Sandbox.csproj -c Release
 npm run build:drivefs
 npm start
 ```
 
-The first command runs the offline range-streaming and LRU-cache regression checks. The app then opens the dashboard. Choose **Connect Telegram**, enter your own API ID, API Hash, and phone number, then complete the in-app login-code / 2-step verification prompts. API credentials are available from [my.telegram.org](https://my.telegram.org).
+The .NET sandbox command runs the offline range-streaming and LRU-cache regression checks. Commit the generated `package-lock.json` after reviewing dependency versions before sharing a build. The app then opens the dashboard. Choose **Connect Telegram**, enter your own API ID, API Hash, and phone number, then complete the in-app login-code / 2-step verification prompts. API credentials are available from [my.telegram.org](https://my.telegram.org).
 
 After login, choose a Telegram chat or channel as the storage root. The app lists document/media messages and supports uploading selected files to that chat. Use **Download** on a file to stream it to a local path you choose; this is an explicit full download for offline use, separate from virtual-drive streaming.
 
@@ -36,7 +37,7 @@ To stop the mount, use **Unmount** in the app or unmount the drive from Windows 
 npm run build:win
 ```
 
-Artifacts are written to `release/`. The current installer does not bundle the Dokany driver; install the official runtime separately.
+Artifacts are written to `release/`. The current installer does not bundle the Dokany driver; install the official runtime separately. Manual workflow builds may remain unsigned when no certificate is configured. Tagged release builds are blocked unless repository secrets `WINDOWS_CERTIFICATE` (PFX file or supported certificate link) and `WINDOWS_CERTIFICATE_PASSWORD` are configured; this prevents publishing an unsigned tagged release. The Windows workflow also attaches a CycloneDX npm dependency SBOM and SHA-256 checksums to its build artifact.
 
 ## Important limitations
 

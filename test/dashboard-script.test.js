@@ -3,11 +3,10 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { Script } from "node:vm";
 
-test("dashboard inline JavaScript parses successfully", async () => {
-  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  const match = html.match(/<script>([\s\S]*?)<\/script>/);
-  assert.ok(match, "dashboard must contain its application script");
-  assert.doesNotThrow(() => new Script(match[1], { filename: "index.html:inline-script" }));
+test("external dashboard JavaScript parses successfully", async () => {
+  const renderer = await readFile(new URL("../desktop/renderer.js", import.meta.url), "utf8");
+  assert.ok(renderer.length > 0, "dashboard renderer must not be empty");
+  assert.doesNotThrow(() => new Script(renderer, { filename: "desktop/renderer.js" }));
 });
 
 test("dashboard includes Telegram login and storage chat controls", async () => {

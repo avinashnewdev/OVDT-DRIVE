@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, security/audit-all-dependencies]
 
 permissions:
   contents: read
@@ -25,8 +25,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
-      - name: Audit runtime dependencies
-        run: npm audit --omit=dev --audit-level=high
+      - name: Audit all dependencies, including Electron and build tooling
+        run: npm audit --audit-level=high
       - name: Check desktop scripts
         run: node --check desktop/main.cjs && node --check desktop/preload.cjs
       - name: Run tests

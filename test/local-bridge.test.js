@@ -55,3 +55,23 @@ test("lists provider metadata behind authentication", async () => {
     await bridge.close();
   }
 });
+
+
+test("rejects unsupported methods and malformed encoded file IDs", async () => {
+  const provider = new MockProvider({ sample: "0123456789" });
+  const cache = new RangeCache(provider, { chunkBytes: 4, maxBytes: 32 });
+  const bridge = await createLocalBridge({ provider, cache, maxRangeBytes: 8 });
+  try {
+    const headers = { Authorization: "Bearer " + bridge.token };
+    const method = await fetch(bridge.url + "/v1/status", { method: "POST", headers });
+    assert.equal(method.status, 405);
+    assert.equal(method.headers.get("allow"), "GET, HEAD");
+
+    const malformed = await fetch(bridge.url + "/v1/files/%E0%A4%A", {
+      headers: { ...headers, Range: "bytes=0-1" }
+    });
+    assert.equal(malformed.status, 400);
+  } finally {
+    await bridge.close();
+  }
+});
