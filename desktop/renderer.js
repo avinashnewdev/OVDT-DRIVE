@@ -12,7 +12,7 @@ function render(){
   let q=document.getElementById('search').value.toLowerCase();
   let data=files.filter(f=>(f.name.toLowerCase().includes(q))&&(filter==='all'||(filter==='folders'?f.kind==='folder':filter==='media'?f.kind==='media':f.kind==='document')));
   data.sort((a,b)=>ascending?a.name.localeCompare(b.name):b.name.localeCompare(a.name));
-  rows.innerHTML=data.length?data.map(f=>'<tr><td><div class="filecell"><div class="fileicon '+(f.kind==='folder'?'folder':f.kind==='media'?'video':'')+'">'+f.icon+'</div>'+esc(f.name)+'</div></td><td>'+esc(String(f.type??''))+'</td><td>'+esc(String(f.size??''))+'</td><td>'+esc(String(f.modified??''))+'</td><td>'+(window.ovdtDrive&&f.id?'<button class="row-action download" data-download-id="'+esc(f.id)+'">Download</button>'+(f.canDelete?'<button class="row-action" data-delete-id="'+esc(f.id)+'">Delete</button>':''):'—')+'</td></tr>').join(''):'<tr><td colspan="5"><div class="empty">No matching items found.</div></td></tr>';
+  rows.innerHTML=data.length?data.map(f=>'<tr><td><div class="filecell"><div class="fileicon '+(f.kind==='folder'?'folder':f.kind==='media'?'video':'')+'">'+f.icon+'</div>'+esc(f.name)+'</div></td><td>'+esc(String(f.type??''))+'</td><td>'+esc(String(f.size??''))+'</td><td>'+esc(String(f.modified??''))+'</td><td>'+(window.ovdtDrive&&f.id?'<button class="row-action download" data-download-id="'+esc(f.id)+'">Download</button>'+'<button class="row-action" data-pin-id="'+esc(f.id)+'">Pin offline</button>'+(f.canDelete?'<button class="row-action" data-delete-id="'+esc(f.id)+'">Delete</button>':''):'—')+'</td></tr>').join(''):'<tr><td colspan="5"><div class="empty">No matching items found.</div></td></tr>';
   rows.querySelectorAll('[data-download-id]').forEach(button=>button.addEventListener('click',async()=>{
     button.disabled=true;
     try{
@@ -21,6 +21,15 @@ function render(){
       document.querySelector('#page-drive .subtitle').textContent='All your files, in one simple space.';
     }catch(error){document.querySelector('#page-drive .subtitle').textContent='All your files, in one simple space.';say(error.message||'Could not download this Telegram file.');}
     finally{button.disabled=false;}
+  }));
+  rows.querySelectorAll('[data-pin-id]').forEach(button=>button.addEventListener('click',async()=>{
+    button.disabled=true;button.textContent='Pinning…';
+    try{
+      const result=await window.ovdtDrive.pinTelegramFileOffline(button.dataset.pinId);
+      renderOfflinePins(result.pins);
+      say(result.alreadyPinned?'This file is already pinned offline.':'Saved an offline copy on this PC.');
+    }catch(error){say(error.message||'Could not pin this file offline.');}
+    finally{button.disabled=false;button.textContent='Pin offline';}
   }));
   rows.querySelectorAll('[data-delete-id]').forEach(button=>button.addEventListener('click',async()=>{
     if(!window.confirm('Delete this file from the selected Telegram chat for everyone? This cannot be undone.'))return;
@@ -62,16 +71,45 @@ const telegramCredentials=document.getElementById('telegramCredentials');
 const telegramAuthPrompt=document.getElementById('telegramAuthPrompt');
 const telegramPromptValue=document.getElementById('telegramPromptValue');
 const telegramSubmit=document.getElementById('telegramSubmit');
+const telegramQrPanel=document.getElementById('telegramQrPanel');
+const telegramQrImage=document.getElementById('telegramQrImage');
+const telegramQrStatus=document.getElementById('telegramQrStatus');
+const telegramPhoneLabel=document.getElementById('telegramPhoneLabel');
 let activeAuthPrompt=null;
+let telegramLoginMethod='qr';
+function setTelegramLoginMethod(method){
+  telegramLoginMethod=method==='phone'?'phone':'qr';
+  const qr=telegramLoginMethod==='qr';
+  document.getElementById('telegramQrMode').classList.toggle('primary',qr);
+  document.getElementById('telegramPhoneMode').classList.toggle('primary',!qr);
+  document.getElementById('telegramQrMode').setAttribute('aria-pressed',String(qr));
+  document.getElementById('telegramPhoneMode').setAttribute('aria-pressed',String(!qr));
+  telegramQrPanel.hidden=!qr;
+  telegramPhoneLabel.hidden=qr;
+  document.getElementById('telegramPhone').required=!qr;
+  telegramSubmit.textContent=qr?'Generate QR code':'Send login code';
+}
+function clearTelegramQr(message='QR code will appear here after you start sign-in.'){
+  telegramQrImage.removeAttribute('src');
+  telegramQrImage.hidden=true;
+  document.getElementById('telegramQrPlaceholder').hidden=false;
+  telegramQrStatus.textContent=message;
+}
 function closeTelegramModal(cancelPrompt=false){
-  if(activeAuthPrompt&&cancelPrompt&&window.ovdtDrive){window.ovdtDrive.respondToAuthPrompt({requestId:activeAuthPrompt.requestId,cancelled:true});}
+  if(cancelPrompt&&window.ovdtDrive){
+    if(activeAuthPrompt)window.ovdtDrive.respondToAuthPrompt({requestId:activeAuthPrompt.requestId,cancelled:true});
+    window.ovdtDrive.cancelTelegramLogin().catch(()=>{});
+  }
   activeAuthPrompt=null;telegramModal.hidden=true;telegramPromptValue.value='';
+  clearTelegramQr();
 }
 function showTelegramCredentials(){
   telegramCredentials.hidden=false;telegramAuthPrompt.hidden=true;
   document.getElementById('telegramModalTitle').textContent='Connect Telegram';
-  document.getElementById('telegramModalDescription').textContent='Sign in directly with Telegram MTProto. Your credentials and session stay in the desktop app.';
-  telegramSubmit.textContent='Connect';telegramModal.hidden=false;
+  document.getElementById('telegramModalDescription').textContent='Choose QR scan or phone sign-in. Verification happens inside the Windows desktop app.';
+  setTelegramLoginMethod('qr');
+  clearTelegramQr('Enter your API ID and API Hash, then generate a QR code.');
+  telegramModal.hidden=false;
 }
 function setTelegramConnected(){
   document.getElementById('connectBtn').textContent='Choose storage chat';
@@ -173,11 +211,10 @@ document.getElementById('mountBtn').onclick=async()=>{
   try{
     const status=await window.ovdtDrive.getDriveStatus();
     if(status.mounted){await window.ovdtDrive.unmountDrive();say('Unmounting '+status.mountPoint+'...');return;}
-    const letter=window.prompt('Choose an unused drive letter (D to Z).','Z');
-    if(!letter)return;
-    const result=await window.ovdtDrive.mountDrive(letter);
-    say('Starting virtual drive at '+result.mountPoint+'...');
-  }catch(error){say(error.message||'Could not mount drive. Install Dokany and build the drive engine first.');}
+    const settings=await window.ovdtDrive.getAppSettings();
+    const result=await window.ovdtDrive.mountDrive(settings.driveLetter);
+    say('Starting '+settings.driveName+' at '+result.mountPoint+'...');
+  }catch(error){say(error.message||'Could not mount drive. Check the drive letter and Dokany installation.');}
 };
 
 window.ovdtDrive?.onUploadProgress?.(progress=>{
@@ -188,9 +225,25 @@ window.ovdtDrive?.onDownloadProgress?.(progress=>{
   const percent=Math.min(100,Math.max(0,Math.floor(Number(progress.progress||0)*100)));
   document.querySelector('#page-drive .subtitle').textContent='Downloading '+progress.fileName+' · '+percent+'%';
 });
+window.ovdtDrive?.onTelegramQr?.(payload=>{
+  if(!payload){
+    clearTelegramQr('QR sign-in ended. Generate a new code to try again.');
+    return;
+  }
+  telegramQrImage.src=payload.dataUrl;
+  telegramQrImage.hidden=false;
+  document.getElementById('telegramQrPlaceholder').hidden=true;
+  const expiry=Number(payload.expiresAt);
+  telegramQrStatus.textContent=Number.isFinite(expiry)
+    ? 'Scan this code in Telegram → Settings → Devices. This code expires at '+new Date(expiry).toLocaleTimeString()+'. A new code appears automatically if needed.'
+    : 'Scan this code in Telegram → Settings → Devices → Link Desktop Device.';
+});
+document.getElementById('telegramQrMode').onclick=()=>setTelegramLoginMethod('qr');
+document.getElementById('telegramPhoneMode').onclick=()=>setTelegramLoginMethod('phone');
+
 window.ovdtDrive?.onAuthPrompt?.(payload=>{
   activeAuthPrompt=payload;
-  telegramCredentials.hidden=true;telegramAuthPrompt.hidden=false;
+  telegramCredentials.hidden=true;telegramQrPanel.hidden=true;telegramAuthPrompt.hidden=false;
   const labels={code:'Enter the Telegram login code',password:'Enter your Telegram 2-step verification password',email:'Enter your login email address', 'email-code':'Enter the email verification code'};
   document.getElementById('telegramModalTitle').textContent='Telegram verification';
   document.getElementById('telegramModalDescription').textContent='This value is sent to Telegram through the desktop app. It is not saved in the GitHub Pages preview.';
@@ -211,15 +264,20 @@ telegramForm.addEventListener('submit',async event=>{
   if(!window.ovdtDrive){say('Open the Windows desktop app to connect Telegram.');return;}
   telegramSubmit.disabled=true;telegramSubmit.textContent='Connecting...';
   try{
+    telegramQrStatus.textContent=telegramLoginMethod==='qr'?'Waiting for Telegram to approve this QR code...':'Sending a sign-in code to Telegram...';
     await window.ovdtDrive.connectTelegram({
       apiId:document.getElementById('telegramApiId').value,
       apiHash:document.getElementById('telegramApiHash').value,
-      phoneNumber:document.getElementById('telegramPhone').value
+      phoneNumber:document.getElementById('telegramPhone').value,
+      method:telegramLoginMethod
     });
     document.getElementById('telegramApiHash').value='';
     closeTelegramModal();setTelegramConnected();say('Telegram connected successfully.');await openTelegramChatPicker();
-  }catch(error){say(error.message||'Telegram sign-in failed.');}
-  finally{telegramSubmit.disabled=false;telegramSubmit.textContent='Connect';}
+  }catch(error){
+    if(!/cancelled/i.test(error.message||''))say(error.message||'Telegram sign-in failed.');
+    clearTelegramQr(error.message||'Could not sign in. Try again.');
+  }
+  finally{telegramSubmit.disabled=false;telegramSubmit.textContent=telegramLoginMethod==='qr'?'Generate QR code':'Send login code';}
 });
 document.getElementById('telegramCancel').onclick=()=>closeTelegramModal(true);
 document.getElementById('telegramModalClose').onclick=()=>closeTelegramModal(true);
@@ -240,4 +298,97 @@ document.getElementById('disconnectBtn').onclick=async()=>{
 
 document.getElementById('helpBtn').onclick=()=>say('OVDT-DRIVE preview · Cloud connection is not active yet.');
 document.querySelectorAll('.toggle').forEach(b=>b.onclick=()=>b.classList.toggle('on'));
+
+function installDriveSettings(){
+  const page=document.getElementById('page-settings');
+  if(!page||document.getElementById('driveSyncSettings'))return;
+  const style=document.createElement('style');
+  style.textContent='.drive-settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.drive-settings-grid .section-card{min-width:0}.drive-settings-control{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 11px;background:#fff;color:var(--ink);font:600 11px inherit}.drive-settings-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}.drive-settings-status{font-size:10px;color:var(--muted);line-height:1.6;margin-top:10px}@media(max-width:700px){.drive-settings-grid{grid-template-columns:1fr}}';
+  document.head.appendChild(style);
+  const grid=document.createElement('div');grid.className='drive-settings-grid';grid.id='driveSyncSettings';
+  grid.innerHTML='<section class="section-card"><div class="section-head"><h2>Automatic cloud sync</h2><span class="tag" id="syncStateTag">Off</span></div><label class="setting-row"><span><b>Enable auto sync</b><small>Refresh this Telegram file collection in the background while the app is open.</small></span><input id="autoSyncEnabled" type="checkbox"></label><div class="setting-row"><span><b>Sync interval</b><small>Choose how often OVDT checks for new files.</small></span><select class="drive-settings-control" id="syncInterval" style="max-width:112px"><option value="1">1 min</option><option value="5">5 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">60 min</option></select></div><div class="drive-settings-actions"><button class="btn primary" id="syncNowBtn" type="button">Sync now</button></div><div class="drive-settings-status" id="syncStatusText">Connect Telegram and select a storage chat to start syncing.</div></section><section class="section-card"><div class="section-head"><h2>Virtual drive</h2><span class="tag">Windows</span></div><label class="setting-row"><span><b>Drive letter</b><small>Choose an unused letter from D: to Z:.</small></span><select class="drive-settings-control" id="driveLetter" style="max-width:90px"></select></label><label class="setting-row"><span><b>Drive name</b><small>Name shown in File Explorer.</small></span><input class="drive-settings-control" id="driveName" maxlength="32" value="OVDT Cloud" style="max-width:180px"></label><div class="drive-settings-actions"><button class="btn primary" id="saveDriveSettings" type="button">Save settings</button><span class="drive-settings-status" id="driveSettingsStatus">Unmount the drive before changing its letter or name.</span></div></section>';
+  page.appendChild(grid);
+  const letters=document.getElementById('driveLetter');
+  for(let code=68;code<=90;code++){const letter=String.fromCharCode(code),option=document.createElement('option');option.value=letter;option.textContent=letter+':';letters.appendChild(option);}
+  document.getElementById('autoSyncEnabled').addEventListener('change',saveDriveSettings);
+  document.getElementById('syncInterval').addEventListener('change',saveDriveSettings);
+  document.getElementById('saveDriveSettings').addEventListener('click',saveDriveSettings);
+  document.getElementById('syncNowBtn').addEventListener('click',async()=>{
+    const button=document.getElementById('syncNowBtn');button.disabled=true;
+    try{const result=await window.ovdtDrive.refreshTelegramFiles();if(result.entries){files=mapTelegramEntries(result.entries);render();updateStorageStats(result.entries);}setSyncStatus({state:'success',lastSyncAt:result.lastSyncAt});say('Cloud sync completed.');}
+    catch(error){say(error.message||'Sync failed.');}
+    finally{button.disabled=false;}
+  });
+}
+async function saveDriveSettings(){
+  if(!window.ovdtDrive){say('Settings can be saved in the Windows desktop app.');return;}
+  const button=document.getElementById('saveDriveSettings');button.disabled=true;
+  try{
+    const result=await window.ovdtDrive.saveAppSettings({autoSync:document.getElementById('autoSyncEnabled').checked,syncIntervalMinutes:Number(document.getElementById('syncInterval').value),driveLetter:document.getElementById('driveLetter').value,driveName:document.getElementById('driveName').value});
+    document.getElementById('driveSettingsStatus').textContent='Saved. New drive name and letter apply on the next mount.';
+    document.getElementById('syncStateTag').textContent=result.autoSync?'Auto sync on':'Off';
+    document.getElementById('syncStatusText').textContent=result.autoSync?'Auto sync runs every '+result.syncIntervalMinutes+' minute(s) while the app is open and a Telegram collection is selected.':'Automatic sync is paused.';
+    say('Drive and sync settings saved.');
+  }catch(error){document.getElementById('driveSettingsStatus').textContent=error.message||'Could not save settings.';say(error.message||'Could not save settings.');}
+  finally{button.disabled=false;}
+}
+function setSyncStatus(status){
+  if(!status)return;
+  const tag=document.getElementById('syncStateTag'),textNode=document.getElementById('syncStatusText');
+  if(!tag||!textNode)return;
+  if(status.state==='syncing'){tag.textContent='Syncing…';textNode.textContent='Checking Telegram for new files…';return;}
+  if(status.state==='error'){tag.textContent='Sync error';textNode.textContent=status.message||'Sync failed. The next scheduled attempt will retry.';return;}
+  if(status.state==='success'){
+    tag.textContent='Up to date';
+    textNode.textContent='Last sync: '+new Date(status.lastSyncAt||Date.now()).toLocaleString()+(status.reason==='scheduled'?' · automatic':' · manual');
+    if(status.entries){files=mapTelegramEntries(status.entries);render();updateStorageStats(status.entries);}
+  }
+}
+window.ovdtDrive?.onSyncStatus?.(setSyncStatus);
+if(window.ovdtDrive){
+  installDriveSettings();
+  window.ovdtDrive.getAppSettings().then(settings=>{
+    document.getElementById('autoSyncEnabled').checked=settings.autoSync;
+    document.getElementById('syncInterval').value=String(settings.syncIntervalMinutes);
+    document.getElementById('driveLetter').value=settings.driveLetter;
+    document.getElementById('driveName').value=settings.driveName;
+    document.getElementById('syncStateTag').textContent=settings.autoSync?'Auto sync on':'Off';
+    document.getElementById('syncStatusText').textContent=settings.autoSync?'Auto sync runs every '+settings.syncIntervalMinutes+' minute(s) while the app is open and a Telegram collection is selected.':'Automatic sync is paused.';
+  }).catch(error=>say(error.message||'Could not load settings.'));
+}
+
+function renderOfflinePins(items){
+  const host=document.getElementById('offlinePinsList');if(!host)return;
+  if(!Array.isArray(items)||!items.length){host.className='empty';host.textContent='No offline files pinned yet.';return;}
+  host.className='';
+  host.innerHTML=items.map(item=>'<div class="activity-row"><div class="bubble">↓</div><div style="min-width:0;flex:1"><p>'+esc(String(item.name||'File'))+'</p><small>'+esc(formatBytes(item.size||0))+' · Pinned '+esc(new Date(item.pinnedAt).toLocaleString())+'</small></div><button class="row-action" data-unpin="'+esc(item.fileName)+'">Remove</button></div>').join('');
+  host.querySelectorAll('[data-unpin]').forEach(button=>button.addEventListener('click',async()=>{
+    if(!window.confirm('Remove this offline copy from this PC? The original Telegram file will not be deleted.'))return;
+    button.disabled=true;
+    try{renderOfflinePins(await window.ovdtDrive.removeOfflinePin(button.dataset.unpin));say('Offline copy removed from this PC.');}
+    catch(error){say(error.message||'Could not remove offline copy.');button.disabled=false;}
+  }));
+}
+if(window.ovdtDrive)window.ovdtDrive.getOfflinePins().then(renderOfflinePins).catch(()=>{});
+function renderTransferHistory(items){
+  const host=document.getElementById('transferHistoryList');
+  if(!host)return;
+  if(!Array.isArray(items)||!items.length){host.className='empty';host.textContent='No transfers recorded yet.';return;}
+  host.className='';
+  host.innerHTML=items.map(item=>{
+    const ok=item.status==='success',kind=item.kind==='upload'?'Upload':'Download';
+    const when=Number.isFinite(Number(item.timestamp))?new Date(item.timestamp).toLocaleString():'—';
+    return '<div class="activity-row"><div class="bubble">'+(ok?'✓':'!')+'</div><div style="min-width:0;flex:1"><p>'+esc(kind+' · '+String(item.name||'File'))+'</p><small>'+esc(formatBytes(item.size||0))+' · '+esc(when)+' · '+(ok?'Completed':'Failed')+'</small></div><span class="tag">'+(ok?'Done':'Failed')+'</span></div>';
+  }).join('');
+}
+if(window.ovdtDrive){
+  window.ovdtDrive.getTransferHistory().then(renderTransferHistory).catch(()=>{});
+  window.ovdtDrive.onTransferHistory?.(renderTransferHistory);
+  window.ovdtDrive.getTelegramStatus().then(async status=>{
+    if(status.saved&&!status.connected){
+      try{await window.ovdtDrive.resumeTelegram();setTelegramConnected();say('Telegram session restored automatically. Choose your storage chat to continue.');}
+      catch(error){setTelegramDisconnected();say('Automatic reconnect needs attention: '+(error.message||'Please reconnect Telegram.'));}
+    }
+  }).catch(()=>{});
+}
 render();

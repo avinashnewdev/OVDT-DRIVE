@@ -42,6 +42,11 @@ OVDT-DRIVE
 - `LoopbackHttpProvider` adapts the authenticated Node bridge to the .NET provider contract and validates every HTTP Content-Range response.
 - The Dokan adapter uses a shared 64 MiB C# LRU cache and 512 KiB streaming blocks. Node's bridge cache is set to zero capacity to avoid double-caching; it still coalesces identical in-flight reads.
 - The mounted drive is read-only. File uploads, manual downloads, and owner-only deletes are performed through the desktop UI, not through the read-only drive letter.
+- Non-secret app preferences are persisted separately from the encrypted Telegram session. A configurable timer refreshes the selected chat's file index at the selected interval; it never downloads complete file contents as part of metadata sync.
+- The Dokan volume label is configurable and passed over the existing private stdin configuration channel. The drive letter and label changes are applied on the next mount after unmounting.
+- The Electron main process restores an existing encrypted Telegram session on startup; teleproto connection retries remain bounded. The UI does not receive session material.
+- Transfer history is a bounded local metadata log. Explicit offline pins are downloaded into a dedicated app-data directory with free-space checks, temporary-file cleanup, and byte-count verification. Unpin removes only the local copy.
+- The .NET filesystem core is provider-neutral, but the currently enabled Node-side account provider is Telegram only. Google Drive and OneDrive require separate OAuth/token-storage/provider adapters and are not advertised as available.
 - `OVDT.Sandbox` is an offline regression harness that verifies byte-range correctness, cache reuse, and LRU eviction without Telegram credentials or network calls.
 - The .NET publish is not single-file so the DokanNet assembly remains a replaceable separate file for license compliance.
 
@@ -57,13 +62,16 @@ OVDT-DRIVE
 
 ## Remaining implementation sequence
 
-- [x] Build and package the Windows installer and portable executable; generate SHA-256 checksums in GitHub Actions.
-- [ ] Install Dokany 2.x and verify mount/unmount on a real Windows 11 PC (requires target Windows machine).
-- Verify Telegram sign-in, file listing, upload, and owner-only deletion against a user-owned test account.
-- Add pagination, FloodWait handling, retries, and interrupted-transfer recovery.
-- Virtual folders and safe rename semantics remain to be implemented. Manual downloads already stream to a user-selected path.
-- Verify media playback from the mounted drive and integrate Infinity Player.
-- Complete security review, code signing, and release documentation.
+1. Complete the Windows 11 + Dokany acceptance checklist in `docs/WINDOWS_ACCEPTANCE.md`.
+2. Run live Telegram acceptance using a test account; never place credentials in CI, GitHub, or chat.
+3. Commit and review `package-lock.json`, then use deterministic `npm ci` installs in CI.
+4. Review all dependency and license findings; configure and validate trusted Windows code signing.
+5. Publish a tagged release only after the Windows, Telegram, security, and release gates pass.
+6. Add Google Drive and OneDrive as separate provider adapters only after OAuth, token protection, quota/rate-limit handling, and provider-specific tests are implemented.
+7. Add virtual folders, safe rename, and any writable-drive behavior only with an explicit metadata/conflict model and data-integrity tests.
+8. Verify real media playback and integrate Infinity Player after range streaming is stable on Windows.
+
+The automated CI workflow proves JavaScript tests, dependency audit checks, the offline .NET streaming sandbox, and adapter compilation. It does not install the Dokany driver or sign in to Telegram; those remain real-machine acceptance tests.
 
 ## Non-goals for the first release
 

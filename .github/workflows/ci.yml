@@ -2,9 +2,9 @@ name: Core checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/secure-telegram-qr-login, feature/auto-sync-drive-settings, feature/reliability-offline-history]
   pull_request:
-    branches: [main, security/audit-all-dependencies]
+    branches: [main, security/audit-all-dependencies, feature/secure-telegram-qr-login, feature/auto-sync-drive-settings, feature/reliability-offline-history]
 
 permissions:
   contents: read
@@ -28,7 +28,7 @@ jobs:
       - name: Audit all dependencies, including Electron and build tooling
         run: npm audit --audit-level=high
       - name: Check desktop scripts
-        run: node --check desktop/main.cjs && node --check desktop/preload.cjs
+        run: node --check desktop/main.cjs && node --check desktop/preload.cjs && node --check desktop/renderer.js
       - name: Run tests
         run: npm test
 

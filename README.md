@@ -12,7 +12,7 @@ OVDT-DRIVE lets you browse files stored in a selected Telegram chat or channel f
 
 | What you need | Link |
 |---|---|
-| Download the Windows build | [Open Windows build and its Artifacts](https://github.com/avinashnewdev/OVDT-DRIVE/actions/runs/48036376294) |
+| Download the Windows build | [Open Windows build and its Artifacts](https://github.com/avinashnewdev/OVDT-DRIVE/actions/workflows/windows-build.yml) |
 | All project releases | [OVDT-DRIVE Releases](https://github.com/avinashnewdev/OVDT-DRIVE/releases) |
 | Project home and source code | [GitHub repository](https://github.com/avinashnewdev/OVDT-DRIVE) |
 | Browser design preview | [Open OVDT-DRIVE preview](https://avinashnewdev.github.io/OVDT-DRIVE/) |
@@ -33,23 +33,27 @@ The browser preview is only a design preview. It cannot connect to Telegram. You
 
 **Do not install Dokany 3.x for this version.** This app uses a DokanNet 2.x adapter. If Dokany is already installed, do not install it again unless the app says it is missing.
 
+### Telegram sign-in options
+
+The Windows desktop app supports two Telegram sign-in methods:
+
+- **QR code:** choose **Scan QR code**, enter your Telegram API ID and API Hash, then scan the short-lived code from Telegram on your phone under **Settings → Devices → Link Desktop Device**.
+- **Phone number:** choose **Use phone number**, enter the international-format number, and complete the Telegram login code and 2-step verification prompts if requested.
+
+The QR token is generated and displayed locally by the desktop app. It is not sent to a third-party QR website. API credentials and the resulting session are stored together only through Windows-backed Electron safeStorage. If OS-backed encryption is unavailable, sign-in fails closed instead of writing secrets in plaintext or using a locally stored fallback key.
+
+Never share your API Hash, login code, 2-step verification password, QR token, or session file. The GitHub Pages preview cannot perform Telegram sign-in.
+
 ## 3. Download the Windows app
 
-1. Open the [Windows build page](https://github.com/avinashnewdev/OVDT-DRIVE/actions/runs/48036376294).
-2. Scroll down to **Artifacts**.
-3. Click **OVDT-DRIVE-Windows** to download the ZIP file. GitHub may ask you to sign in.
-4. Open your **Downloads** folder.
-5. Right-click the ZIP file and choose **Extract All**.
-6. Click **Extract**, then open the new extracted folder.
+1. Open the [Windows desktop build workflow](https://github.com/avinashnewdev/OVDT-DRIVE/actions/workflows/windows-build.yml).
+2. Select **Run workflow** on the default branch and start the build.
+3. Wait until the run finishes successfully, then open that run.
+4. Under **Artifacts**, download **OVDT-DRIVE-Windows**. GitHub may ask you to sign in.
+5. Extract the ZIP and verify `SHA256SUMS.txt` before running either executable.
+6. Keep the checksum file with the installer so you can verify the exact build later.
 
-You should see these two choices:
-
-- `OVDT-DRIVE-0.1.0-Setup-x64.exe` — normal installation; recommended for most people.
-- `OVDT-DRIVE-0.1.0-Portable-x64.exe` — runs without normal installation; use only if you know where you want to keep the file.
-
-Choose only one. Most users should choose the **Setup** file.
-
-**Download expiry:** The linked build was created on 8 December 2026. Its GitHub Actions artifact is scheduled to expire on 22 December 2026. If it is no longer available, check [Releases](https://github.com/avinashnewdev/OVDT-DRIVE/releases) or the [Actions page](https://github.com/avinashnewdev/OVDT-DRIVE/actions) for a newer successful Windows build.
+The ZIP contains a Setup installer and a portable executable. Prefer Setup for a normal installation. Artifact downloads are temporary and expire according to the workflow retention setting (currently 14 days); use a published GitHub Release for a durable download. A successful build artifact is not the same as a code-signed or production-certified release.
 
 ## 4. Install OVDT-DRIVE
 
@@ -140,6 +144,15 @@ Open the mounted drive in File Explorer and double-click a file, or open it from
 
 This action saves a complete copy to the location you choose. You can then open it without an internet connection.
 
+### Pin a file for offline use
+
+1. In **My Drive**, choose **Pin offline** on a file.
+2. OVDT checks available disk space and downloads a complete local copy into its app data folder.
+3. Open **Offline files** in the sidebar to see pinned copies.
+4. Choose **Remove** to delete only the local pinned copy. The Telegram original remains untouched.
+
+Offline pins intentionally use local disk space. They are separate from the RAM-only streaming cache; pin only files you want available without an internet connection.
+
 ## 8. Does streaming fill C: or D:?
 
 OVDT-DRIVE is designed to read only the requested parts of a file instead of saving a complete video to C: or D: first.
@@ -164,6 +177,23 @@ For offline playback, use the app's **Download** action and choose where to save
 
 Closing OVDT-DRIVE also attempts a graceful unmount. It is better to choose **Unmount** first.
 
+## Drive and sync settings
+
+In the Windows desktop app, open **Settings** to configure:
+
+- **Automatic sync:** refreshes the selected Telegram chat's file list while OVDT-DRIVE is open and that chat is selected. Choose 1, 5, 15, 30, or 60 minutes; the default is off and 15 minutes.
+- **Sync now:** requests an immediate refresh. Auto sync refreshes the file index; it does not download full files or mirror the entire Telegram account.
+- **Drive letter:** choose an available Windows letter from D: to Z:. If a letter is occupied, Windows mount will be rejected; unmount before changing the configured letter.
+- **Drive name:** set the volume label shown in File Explorer (maximum 32 characters). The new label and letter take effect on the next mount.
+
+Settings are stored locally as non-secret app preferences. Telegram credentials and session data remain in the separate Windows-backed encrypted session store. Scheduled sync runs only while the desktop app is running, Telegram is connected, and a storage chat is selected; it is not a Windows background service.
+
+Transfer reliability:
+- The app automatically attempts to restore an encrypted Telegram session when it starts. The Telegram client also has bounded connection retries.
+- Interrupted downloads are retried up to two additional times only for recognized transient network failures. Partial temporary files are removed before retry.
+- Uploads are not blindly retried because a timeout can happen after Telegram accepted the upload, which could create duplicates.
+- The **Recent** page stores the last 100 transfer records locally. It records file names, sizes, status, and timestamps, not local file paths or Telegram session secrets.
+
 ## 10. What is available in this version?
 
 | Feature | Current state |
@@ -175,6 +205,11 @@ Closing OVDT-DRIVE also attempts a graceful unmount. It is better to choose **Un
 | Download a selected file to a chosen folder | Implemented |
 | Delete your own uploaded messages after confirmation | Implemented |
 | Mount a Windows virtual drive | Implemented in the app; real-PC testing still needed |
+| Auto sync interval and manual refresh | Implemented; live Telegram timing still needs Windows/account testing |
+| Change drive letter and File Explorer volume name | Implemented; requires unmount/remount; real Windows test pending |
+| Automatic session restore and bounded download retries | Implemented; real Telegram network testing pending |
+| Transfer history and explicit offline pins | Implemented; local disk usage is user-controlled |
+| Google Drive / OneDrive connectors | Planned; not available in this build |
 | Read-only virtual drive | Implemented |
 | Partial/range-based file reads | Implemented in the core |
 | Permanent full-file streaming cache on C: or D: | Not used by OVDT-DRIVE's current streaming cache |
