@@ -50,6 +50,18 @@ jobs:
           if ([string]::IsNullOrWhiteSpace($env:WINDOWS_CERTIFICATE)) {
             throw "Tagged releases require the WINDOWS_CERTIFICATE repository secret. Configure a trusted code-signing certificate before publishing a release."
           }
+      - name: Prepare app-wide Telegram configuration
+        shell: pwsh
+        env:
+          OVDT_TELEGRAM_API_ID: ${{ secrets.OVDT_TELEGRAM_API_ID }}
+          OVDT_TELEGRAM_API_HASH: ${{ secrets.OVDT_TELEGRAM_API_HASH }}
+        run: |
+          $config = @{ apiId = $null; apiHash = $null }
+          if (-not [string]::IsNullOrWhiteSpace($env:OVDT_TELEGRAM_API_ID) -and -not [string]::IsNullOrWhiteSpace($env:OVDT_TELEGRAM_API_HASH)) {
+            $config.apiId = [int]$env:OVDT_TELEGRAM_API_ID
+            $config.apiHash = $env:OVDT_TELEGRAM_API_HASH
+          }
+          $config | ConvertTo-Json -Compress | Set-Content -NoNewline desktop/telegram-app-config.json
       - name: Build Windows installer and portable app
         run: npm run build:win
         env:
