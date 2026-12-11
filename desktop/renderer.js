@@ -74,20 +74,14 @@ const telegramSubmit=document.getElementById('telegramSubmit');
 const telegramQrPanel=document.getElementById('telegramQrPanel');
 const telegramQrImage=document.getElementById('telegramQrImage');
 const telegramQrStatus=document.getElementById('telegramQrStatus');
-const telegramPhoneLabel=document.getElementById('telegramPhoneLabel');
 let activeAuthPrompt=null;
 let telegramLoginMethod='qr';
-function setTelegramLoginMethod(method){
-  telegramLoginMethod=method==='phone'?'phone':'qr';
-  const qr=telegramLoginMethod==='qr';
-  document.getElementById('telegramQrMode').classList.toggle('primary',qr);
-  document.getElementById('telegramPhoneMode').classList.toggle('primary',!qr);
-  document.getElementById('telegramQrMode').setAttribute('aria-pressed',String(qr));
-  document.getElementById('telegramPhoneMode').setAttribute('aria-pressed',String(!qr));
-  telegramQrPanel.hidden=!qr;
-  telegramPhoneLabel.hidden=qr;
-  document.getElementById('telegramPhone').required=!qr;
-  telegramSubmit.textContent=qr?'Generate QR code':'Send login code';
+function setTelegramLoginMethod(){
+  telegramLoginMethod='qr';
+  document.getElementById('telegramQrMode').classList.add('primary');
+  document.getElementById('telegramQrMode').setAttribute('aria-pressed','true');
+  telegramQrPanel.hidden=false;
+  telegramSubmit.textContent='Generate QR code';
 }
 function clearTelegramQr(message='QR code will appear here after you start sign-in.'){
   telegramQrImage.removeAttribute('src');
@@ -103,12 +97,15 @@ function closeTelegramModal(cancelPrompt=false){
   activeAuthPrompt=null;telegramModal.hidden=true;telegramPromptValue.value='';
   clearTelegramQr();
 }
-function showTelegramCredentials(){
+function showTelegramCredentials(configured=true){
   telegramCredentials.hidden=false;telegramAuthPrompt.hidden=true;
   document.getElementById('telegramModalTitle').textContent='Connect Telegram';
-  document.getElementById('telegramModalDescription').textContent='Choose QR scan or phone sign-in. Verification happens inside the Windows desktop app.';
-  setTelegramLoginMethod('qr');
-  clearTelegramQr('Enter your API ID and API Hash, then generate a QR code.');
+  document.getElementById('telegramModalDescription').textContent='Sign in securely by scanning a QR code with the Telegram app.';
+  setTelegramLoginMethod();
+  telegramSubmit.disabled=!configured;
+  clearTelegramQr(configured
+    ? 'Open Telegram → Settings → Devices → Link Desktop Device, then scan this QR code.'
+    : 'Telegram sign-in is not enabled in this build yet. The app publisher must configure Telegram once; you do not need to enter API credentials.');
   telegramModal.hidden=false;
 }
 function setTelegramConnected(){
@@ -190,7 +187,7 @@ document.getElementById('connectBtn').onclick=async()=>{
     const status=await window.ovdtDrive.getTelegramStatus();
     if(status.connected){await openTelegramChatPicker();return;}
     if(status.saved){say('Reconnecting to Telegram...');await window.ovdtDrive.resumeTelegram();setTelegramConnected();await openTelegramChatPicker();}
-    else showTelegramCredentials();
+    else showTelegramCredentials(status.configured===true);
   }catch(error){say(error.message||'Could not connect to Telegram.');}
 };
 
@@ -238,8 +235,7 @@ window.ovdtDrive?.onTelegramQr?.(payload=>{
     ? 'Scan this code in Telegram → Settings → Devices. This code expires at '+new Date(expiry).toLocaleTimeString()+'. A new code appears automatically if needed.'
     : 'Scan this code in Telegram → Settings → Devices → Link Desktop Device.';
 });
-document.getElementById('telegramQrMode').onclick=()=>setTelegramLoginMethod('qr');
-document.getElementById('telegramPhoneMode').onclick=()=>setTelegramLoginMethod('phone');
+document.getElementById('telegramQrMode').onclick=()=>setTelegramLoginMethod();
 
 window.ovdtDrive?.onAuthPrompt?.(payload=>{
   activeAuthPrompt=payload;
@@ -265,19 +261,13 @@ telegramForm.addEventListener('submit',async event=>{
   telegramSubmit.disabled=true;telegramSubmit.textContent='Connecting...';
   try{
     telegramQrStatus.textContent=telegramLoginMethod==='qr'?'Waiting for Telegram to approve this QR code...':'Sending a sign-in code to Telegram...';
-    await window.ovdtDrive.connectTelegram({
-      apiId:document.getElementById('telegramApiId').value,
-      apiHash:document.getElementById('telegramApiHash').value,
-      phoneNumber:document.getElementById('telegramPhone').value,
-      method:telegramLoginMethod
-    });
-    document.getElementById('telegramApiHash').value='';
+    await window.ovdtDrive.connectTelegram({method:'qr'});
     closeTelegramModal();setTelegramConnected();say('Telegram connected successfully.');await openTelegramChatPicker();
   }catch(error){
     if(!/cancelled/i.test(error.message||''))say(error.message||'Telegram sign-in failed.');
     clearTelegramQr(error.message||'Could not sign in. Try again.');
   }
-  finally{telegramSubmit.disabled=false;telegramSubmit.textContent=telegramLoginMethod==='qr'?'Generate QR code':'Send login code';}
+  finally{telegramSubmit.disabled=false;telegramSubmit.textContent='Generate QR code';}
 });
 document.getElementById('telegramCancel').onclick=()=>closeTelegramModal(true);
 document.getElementById('telegramModalClose').onclick=()=>closeTelegramModal(true);
