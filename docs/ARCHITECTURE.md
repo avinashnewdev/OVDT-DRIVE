@@ -62,13 +62,16 @@ OVDT-DRIVE
 
 ## Remaining implementation sequence
 
-- [x] Build and package the Windows installer and portable executable; generate SHA-256 checksums in GitHub Actions.
-- [ ] Install Dokany 2.x and verify mount/unmount on a real Windows 11 PC (requires target Windows machine).
-- Verify Telegram sign-in, file listing, upload, and owner-only deletion against a user-owned test account.
-- Add pagination, FloodWait handling, retries, and interrupted-transfer recovery.
-- Virtual folders and safe rename semantics remain to be implemented. Manual downloads already stream to a user-selected path.
-- Verify media playback from the mounted drive and integrate Infinity Player.
-- Complete security review, code signing, and release documentation.
+1. Complete the Windows 11 + Dokany acceptance checklist in `docs/WINDOWS_ACCEPTANCE.md`.
+2. Run live Telegram acceptance using a test account; never place credentials in CI, GitHub, or chat.
+3. Commit and review `package-lock.json`, then use deterministic `npm ci` installs in CI.
+4. Review all dependency and license findings; configure and validate trusted Windows code signing.
+5. Publish a tagged release only after the Windows, Telegram, security, and release gates pass.
+6. Add Google Drive and OneDrive as separate provider adapters only after OAuth, token protection, quota/rate-limit handling, and provider-specific tests are implemented.
+7. Add virtual folders, safe rename, and any writable-drive behavior only with an explicit metadata/conflict model and data-integrity tests.
+8. Verify real media playback and integrate Infinity Player after range streaming is stable on Windows.
+
+The automated CI workflow proves JavaScript tests, dependency audit checks, the offline .NET streaming sandbox, and adapter compilation. It does not install the Dokany driver or sign in to Telegram; those remain real-machine acceptance tests.
 
 ## Non-goals for the first release
 

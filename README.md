@@ -12,7 +12,7 @@ OVDT-DRIVE lets you browse files stored in a selected Telegram chat or channel f
 
 | What you need | Link |
 |---|---|
-| Download the Windows build | [Open Windows build and its Artifacts](https://github.com/avinashnewdev/OVDT-DRIVE/actions/runs/48036376294) |
+| Download the Windows build | [Open Windows build and its Artifacts](https://github.com/avinashnewdev/OVDT-DRIVE/actions/workflows/windows-build.yml) |
 | All project releases | [OVDT-DRIVE Releases](https://github.com/avinashnewdev/OVDT-DRIVE/releases) |
 | Project home and source code | [GitHub repository](https://github.com/avinashnewdev/OVDT-DRIVE) |
 | Browser design preview | [Open OVDT-DRIVE preview](https://avinashnewdev.github.io/OVDT-DRIVE/) |
@@ -46,21 +46,14 @@ Never share your API Hash, login code, 2-step verification password, QR token, o
 
 ## 3. Download the Windows app
 
-1. Open the [Windows build page](https://github.com/avinashnewdev/OVDT-DRIVE/actions/runs/48036376294).
-2. Scroll down to **Artifacts**.
-3. Click **OVDT-DRIVE-Windows** to download the ZIP file. GitHub may ask you to sign in.
-4. Open your **Downloads** folder.
-5. Right-click the ZIP file and choose **Extract All**.
-6. Click **Extract**, then open the new extracted folder.
+1. Open the [Windows desktop build workflow](https://github.com/avinashnewdev/OVDT-DRIVE/actions/workflows/windows-build.yml).
+2. Select **Run workflow** on the default branch and start the build.
+3. Wait until the run finishes successfully, then open that run.
+4. Under **Artifacts**, download **OVDT-DRIVE-Windows**. GitHub may ask you to sign in.
+5. Extract the ZIP and verify `SHA256SUMS.txt` before running either executable.
+6. Keep the checksum file with the installer so you can verify the exact build later.
 
-You should see these two choices:
-
-- `OVDT-DRIVE-0.1.0-Setup-x64.exe` — normal installation; recommended for most people.
-- `OVDT-DRIVE-0.1.0-Portable-x64.exe` — runs without normal installation; use only if you know where you want to keep the file.
-
-Choose only one. Most users should choose the **Setup** file.
-
-**Download expiry:** The linked build was created on 8 December 2026. Its GitHub Actions artifact is scheduled to expire on 22 December 2026. If it is no longer available, check [Releases](https://github.com/avinashnewdev/OVDT-DRIVE/releases) or the [Actions page](https://github.com/avinashnewdev/OVDT-DRIVE/actions) for a newer successful Windows build.
+The ZIP contains a Setup installer and a portable executable. Prefer Setup for a normal installation. Artifact downloads are temporary and expire according to the workflow retention setting (currently 14 days); use a published GitHub Release for a durable download. A successful build artifact is not the same as a code-signed or production-certified release.
 
 ## 4. Install OVDT-DRIVE
 
@@ -213,9 +206,9 @@ Transfer reliability:
 | Delete your own uploaded messages after confirmation | Implemented |
 | Mount a Windows virtual drive | Implemented in the app; real-PC testing still needed |
 | Auto sync interval and manual refresh | Implemented; live Telegram timing still needs Windows/account testing |
-| Change drive letter and File Explorer volume name | Implemented; requires unmount/remount; real Windows test pending ||
-| Automatic session restore and bounded download retries | Implemented; real Telegram network testing pending ||
-| Transfer history and explicit offline pins | Implemented; local disk usage is user-controlled ||
+| Change drive letter and File Explorer volume name | Implemented; requires unmount/remount; real Windows test pending |
+| Automatic session restore and bounded download retries | Implemented; real Telegram network testing pending |
+| Transfer history and explicit offline pins | Implemented; local disk usage is user-controlled |
 | Google Drive / OneDrive connectors | Planned; not available in this build |
 | Read-only virtual drive | Implemented |
 | Partial/range-based file reads | Implemented in the core |
