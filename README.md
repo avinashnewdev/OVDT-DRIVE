@@ -4,7 +4,7 @@
 
 OVDT-DRIVE lets you browse files stored in a selected Telegram chat or channel from a drive letter in Windows (for example, `R:\\`). It reads file parts when needed instead of intentionally downloading every complete file before streaming.
 
-> **Important:** Version 0.1.0 is an experimental preview, not a finished production product. The Windows installer and portable executable have now built successfully in GitHub Actions (Run #86), and the artifact upload is complete. Real-world Windows 11 installation, Telegram account behaviour, Dokany mounting, and virtual-drive playback still need testing on a physical PC. Keep another copy of important files.
+> **Important:** Version 0.1.0 is an experimental preview, not a finished production product. The Windows installer and portable executable have now built successfully in GitHub Actions (Run #96), and the artifact upload is complete. This is an experimental unsigned preview; physical Windows 11 validation is still required. Real-world Windows 11 installation, Telegram account behaviour, Dokany mounting, and virtual-drive playback still need testing on a physical PC. Keep another copy of important files.
 
 ---
 
@@ -12,7 +12,7 @@ OVDT-DRIVE lets you browse files stored in a selected Telegram chat or channel f
 
 | What you need | Link |
 |---|---|
-| **Latest verified Windows build (Run #86)** | [Download OVDT-DRIVE-Windows from GitHub Actions](https://github.com/avinashnewdev/OVDT-DRIVE/actions/runs/48704596072) |
+| **Latest Windows build (Run #96)** | [Download OVDT-DRIVE-Windows from GitHub Actions](https://github.com/avinashnewdev/OVDT-DRIVE/actions/runs/48798783206) |
 | All project releases | [OVDT-DRIVE Releases](https://github.com/avinashnewdev/OVDT-DRIVE/releases) |
 | Project home and source code | [GitHub repository](https://github.com/avinashnewdev/OVDT-DRIVE) |
 | Browser design preview | [Open OVDT-DRIVE preview](https://avinashnewdev.github.io/OVDT-DRIVE/) |
@@ -35,10 +35,7 @@ The browser preview is only a design preview. It cannot connect to Telegram. You
 
 ### Telegram sign-in options
 
-The Windows desktop app supports two Telegram sign-in methods:
-
-- **QR code:** choose **Connect Telegram**, then scan the short-lived code from Telegram on your phone under **Settings → Devices → Link Desktop Device**. End users do not enter API ID, API Hash, or phone number; the app publisher configures Telegram app credentials once for each distributed build.
-- **Phone number:** choose **Use phone number**, enter the international-format number, and complete the Telegram login code and 2-step verification prompts if requested.
+The distributed Windows build is intended to use **QR-code sign-in only**. Choose **Connect Telegram**, then scan the short-lived code from Telegram on your phone under **Settings → Devices → Link Desktop Device**. End users do not enter API ID, API Hash, phone number, OTP, or 2-step verification password manually in OVDT-DRIVE.
 
 The QR token is generated and displayed locally by the desktop app. It is not sent to a third-party QR website. The user's Telegram authorization session is stored using Windows-backed Electron safeStorage. Publisher-managed API ID/API Hash are packaged as app configuration and must not be treated as server-side secrets. If OS-backed encryption is unavailable, sign-in fails closed instead of writing secrets in plaintext or using a locally stored fallback key.
 
@@ -46,19 +43,19 @@ Never share your API Hash, login code, 2-step verification password, QR token, o
 
 ## 3. Download the Windows app
 
-**Latest verified build — 11 December 2026**
+**Latest successful CI build — 11 December 2026**
 
-- Workflow run: [Windows desktop build #86](https://github.com/avinashnewdev/OVDT-DRIVE/actions/runs/48704596072)
+- Workflow run: [Windows desktop build #96](https://github.com/avinashnewdev/OVDT-DRIVE/actions/runs/48704596072)
 - Source branch: `main`
-- Commit: `6293df2e5d9492cf0599e190a53198eee9993494`
+- Commit: `64db1370bb7dc8986e18e1167311736e24ee4b55`
 - CI result: **Success** — dependency audit, desktop checks, automated tests, offline range-streaming regression, Windows installer/portable build, SBOM, checksum generation, and artifact upload all passed.
 - Artifact name: `OVDT-DRIVE-Windows` (approximately 460 MiB)
-- Artifact SHA-256: `75493ac6aa00a32034592cc814543532c40b505acdb6a842e34a93c258afd676`
+- Artifact SHA-256: `9899a21c63955191f7fb5dd8e24df1587413f8ee6d7d0f638e02032fe77c300b`
 - Artifact expiry shown by GitHub: **25 December 2026**. Download it before expiry.
 
 ### Download this already-built version
 
-1. Open the [verified Windows build #86](https://github.com/avinashnewdev/OVDT-DRIVE/actions/runs/48704596072).
+1. Open the [successful Windows build #96](https://github.com/avinashnewdev/OVDT-DRIVE/actions/runs/48704596072).
 2. Sign in to GitHub if prompted.
 3. Scroll to the **Artifacts** section near the bottom of the run page.
 4. Click **OVDT-DRIVE-Windows** to download the ZIP. Do not click **Re-run jobs**; the successful artifact is already available.
@@ -100,31 +97,19 @@ The OVDT-DRIVE installer does **not** install the Dokany driver. Dokany must be 
 
 ## 5. Connect your Telegram account
 
-You need your own Telegram API details. These are different from your phone number and Telegram login code.
+The app publisher configures Telegram's application credentials once for the distributed build using the private GitHub Actions secrets `OVDT_TELEGRAM_API_ID` and `OVDT_TELEGRAM_API_HASH`. **End users do not need to visit my.telegram.org or enter API ID/API Hash.**
 
-### Part A — Get API ID and API Hash
-
-1. Open [my.telegram.org](https://my.telegram.org).
-2. Sign in with your Telegram phone number.
-3. Enter the login code Telegram sends to your Telegram account.
-4. Open **API development tools**.
-5. If asked to create an application, complete the form.
-6. The app publisher obtains **App api_id** and **App api_hash** and configures them as the repository Actions secrets `OVDT_TELEGRAM_API_ID` and `OVDT_TELEGRAM_API_HASH`. End users skip this step and only scan the QR code.
-
-Keep the API Hash private. Do not post it in GitHub, screenshots, comments, or messages to other people.
-
-### Part B — Sign in inside OVDT-DRIVE
+### Sign in with QR code
 
 1. Open OVDT-DRIVE.
 2. Choose **Connect Telegram**.
-3. Enter your API ID, API Hash, and phone number in the app.
-4. Follow the login prompts shown inside the app.
-5. Enter the Telegram login code in the app when asked.
-6. If your Telegram account uses two-step verification, enter that password only in the app's password prompt.
+3. Open Telegram on your phone and go to **Settings → Devices → Link Desktop Device**.
+4. Scan the QR code displayed by OVDT-DRIVE while it is still valid.
+5. Wait for the desktop app to confirm the connection.
 
-**Never send your API Hash, Telegram password, login code (OTP), or session information to anyone.** Never paste these secrets into a GitHub issue.
+If Telegram asks you to approve a new device, review the device details in Telegram before approving. Never share the QR code, Telegram login code (OTP), 2-step verification password, or session information with anyone.
 
-The app is designed to save its Telegram session using Windows-backed secure storage. If secure storage is unavailable, it should fail rather than save the session as plain text.
+The QR token is generated and displayed locally by the desktop app. It is not sent to a third-party QR website. The Telegram authorization session is stored using Windows-backed Electron safeStorage. If OS-backed encryption is unavailable, sign-in should fail closed rather than writing credentials in plaintext or using a locally stored fallback key.
 
 ## 6. Choose your Telegram file collection
 
@@ -256,7 +241,7 @@ Transfer reliability:
 
 ### Telegram login does not work
 - Check that your phone number includes the correct country code.
-- Check your API ID and API Hash at [my.telegram.org](https://my.telegram.org).
+- For maintainers only: verify the publisher-configured Telegram credentials and GitHub Actions secret names. End users do not need API ID/API Hash.
 - Use the newest login code and enter it only in OVDT-DRIVE.
 - If two-step verification is enabled, enter its password only in the app.
 
