@@ -5,14 +5,14 @@ const sample=[
 {name:'Project overview.pdf',type:'PDF document',size:'2.4 MB',modified:'Yesterday',kind:'document',icon:'▤'},
 {name:'Travel memories.mp4',type:'Video',size:'1.2 GB',modified:'12 Nov 2026',kind:'media',icon:'▶'},
 {name:'Evening playlist.mp3',type:'Audio',size:'8.6 MB',modified:'10 Nov 2026',kind:'media',icon:'♫'}];
-let files=[...sample],filter='all',ascending=true,activeChatTitle='';
+let files=window.ovdtDrive?[]:[...sample],filter='all',ascending=true,activeChatTitle='';
 const rows=document.getElementById('fileRows'),toast=document.getElementById('toast');
 function say(msg){toast.textContent=msg;toast.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>toast.classList.remove('show'),2600)}
 function render(){
   let q=document.getElementById('search').value.toLowerCase();
   let data=files.filter(f=>(f.name.toLowerCase().includes(q))&&(filter==='all'||(filter==='folders'?f.kind==='folder':filter==='media'?f.kind==='media':f.kind==='document')));
   data.sort((a,b)=>ascending?a.name.localeCompare(b.name):b.name.localeCompare(a.name));
-  rows.innerHTML=data.length?data.map(f=>'<tr><td><div class="filecell"><div class="fileicon '+(f.kind==='folder'?'folder':f.kind==='media'?'video':'')+'">'+f.icon+'</div>'+esc(f.name)+'</div></td><td>'+esc(String(f.type??''))+'</td><td>'+esc(String(f.size??''))+'</td><td>'+esc(String(f.modified??''))+'</td><td>'+(window.ovdtDrive&&f.id?'<button class="row-action download" data-download-id="'+esc(f.id)+'">Download</button>'+'<button class="row-action" data-pin-id="'+esc(f.id)+'">Pin offline</button>'+(f.canDelete?'<button class="row-action" data-delete-id="'+esc(f.id)+'">Delete</button>':''):'—')+'</td></tr>').join(''):'<tr><td colspan="5"><div class="empty">No matching items found.</div></td></tr>';
+  rows.innerHTML=data.length?data.map(f=>'<tr><td><div class="filecell"><div class="fileicon '+(f.kind==='folder'?'folder':f.kind==='media'?'video':'')+'">'+f.icon+'</div>'+esc(f.name)+'</div></td><td>'+esc(String(f.type??''))+'</td><td>'+esc(String(f.size??''))+'</td><td>'+esc(String(f.modified??''))+'</td><td>'+(window.ovdtDrive&&f.id?'<button class="row-action download" data-download-id="'+esc(f.id)+'">Download</button>'+'<button class="row-action" data-pin-id="'+esc(f.id)+'">Pin offline</button>'+(f.canDelete?'<button class="row-action" data-delete-id="'+esc(f.id)+'">Delete</button>':''):'—')+'</td></tr>').join(''):'<tr><td colspan="5"><div class="empty">'+(window.ovdtDrive?(activeChatTitle?'No files found in this Telegram chat.':'Connect Telegram and choose a storage chat to see your real cloud files.'):'No matching items found.')+'</div></td></tr>';
   rows.querySelectorAll('[data-download-id]').forEach(button=>button.addEventListener('click',async()=>{
     button.disabled=true;
     try{
@@ -119,13 +119,13 @@ function setTelegramConnected(){
 function setTelegramDisconnected(){
   document.getElementById('connectBtn').textContent='Connect Telegram';
   document.querySelector('.profile small').textContent='Not connected';
-  document.querySelector('.status').innerHTML='<i class="dot"></i> Demo mode';
+  document.querySelector('.status').innerHTML='<i class="dot"></i> '+(window.ovdtDrive?'Not connected':'Demo mode');
   document.getElementById('disconnectBtn').hidden=true;
   document.getElementById('telegramAccountStatus').textContent='Not connected · desktop sign-in required';
   document.getElementById('telegramAccountTag').textContent='Offline';
-  files=[...sample];filter='all';activeChatTitle='';document.getElementById('search').value='';render();
+  files=window.ovdtDrive?[]:[...sample];filter='all';activeChatTitle='';document.getElementById('search').value='';render();
   document.querySelector('#page-drive .subtitle').textContent='All your files, in one simple space.';
-  document.querySelector('.quick-panel').style.display='';
+  document.querySelector('.quick-panel').style.display=window.ovdtDrive?'none':'';
   document.querySelector('.content-grid').style.gridTemplateColumns='';
   document.querySelector('.storage .big').textContent='Connect to see storage';
   const storageTexts=document.querySelectorAll('.storage .muted');
@@ -286,7 +286,7 @@ document.getElementById('disconnectBtn').onclick=async()=>{
 };
 
 
-document.getElementById('helpBtn').onclick=()=>say('OVDT-DRIVE preview · Cloud connection is not active yet.');
+document.getElementById('helpBtn').onclick=()=>say(window.ovdtDrive?'OVDT-DRIVE Windows desktop app · Telegram cloud connection.':'OVDT-DRIVE browser design preview · Telegram connection is available only in the Windows app.');
 document.querySelectorAll('.toggle').forEach(b=>b.onclick=()=>b.classList.toggle('on'));
 
 function installDriveSettings(){
@@ -372,12 +372,20 @@ function renderTransferHistory(items){
   }).join('');
 }
 if(window.ovdtDrive){
+  document.querySelector('.status').innerHTML='<i class="dot"></i> Checking Telegram…';
+  document.querySelector('.profile small').textContent='Windows desktop app';
+  document.querySelector('.quick-panel').style.display='none';
+  document.querySelector('.stat-foot').textContent='Connect Telegram to load real files';
   window.ovdtDrive.getTransferHistory().then(renderTransferHistory).catch(()=>{});
   window.ovdtDrive.onTransferHistory?.(renderTransferHistory);
   window.ovdtDrive.getTelegramStatus().then(async status=>{
-    if(status.saved&&!status.connected){
+    if(status.connected){setTelegramConnected();}
+    else if(status.saved){
       try{await window.ovdtDrive.resumeTelegram();setTelegramConnected();say('Telegram session restored automatically. Choose your storage chat to continue.');}
       catch(error){setTelegramDisconnected();say('Automatic reconnect needs attention: '+(error.message||'Please reconnect Telegram.'));}
+    }else{
+      setTelegramDisconnected();
+      if(!status.configured)say('Telegram sign-in is not configured in this build. Please install the publisher-configured Windows build.');
     }
   }).catch(()=>{});
 }
