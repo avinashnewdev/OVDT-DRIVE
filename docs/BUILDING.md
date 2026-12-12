@@ -21,7 +21,7 @@ npm run build:drivefs
 npm start
 ```
 
-The .NET sandbox command runs the offline range-streaming and LRU-cache regression checks. Commit the generated `package-lock.json` after reviewing dependency versions before sharing a build. The app then opens the dashboard. Choose **Connect Telegram**, enter your own API ID, API Hash, and phone number, then complete the in-app login-code / 2-step verification prompts. API credentials are available from [my.telegram.org](https://my.telegram.org).
+The .NET sandbox command runs the offline range-streaming and LRU-cache regression checks. The distributed desktop app uses QR sign-in only; the current source code does not provide a phone-number login path. For a local developer run, provide the publisher/test application's credentials through the process environment before launching Electron. In PowerShell, set `$env:OVDT_TELEGRAM_API_ID` and `$env:OVDT_TELEGRAM_API_HASH` for the current terminal session, then run `npm start`. The app reads these values for QR login; do not commit them, print them in logs, or share them. Obtain application credentials from [my.telegram.org](https://my.telegram.org). Telegram may request the account's 2-step verification password during QR sign-in.
 
 After login, choose a Telegram chat or channel as the storage root. The app lists document/media messages and supports uploading selected files to that chat. Use **Download** on a file to stream it to a local path you choose; this is an explicit full download for offline use, separate from virtual-drive streaming.
 
