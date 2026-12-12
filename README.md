@@ -19,7 +19,8 @@ OVDT-DRIVE lets you browse files stored in a selected Telegram chat or channel f
 | Get Telegram API ID and API Hash | [Telegram API website](https://my.telegram.org) |
 | Required Windows drive support | [Dokany 2.3.1.1000 official release](https://github.com/dokan-dev/dokany/releases/tag/v2.3.1.1000) |
 | Developer build instructions | [Windows build guide](docs/BUILDING.md) |
-| Security analysis | [CodeQL runs](https://github.com/avinashnewdev/OVDT-DRIVE/actions/workflows/codeql.yml) · [Secret scans](https://github.com/avinashnewdev/OVDT-DRIVE/actions/workflows/secret-scan.yml) |\n| Report a problem | [GitHub Issues](https://github.com/avinashnewdev/OVDT-DRIVE/issues) |
+| Security analysis | [CodeQL runs](https://github.com/avinashnewdev/OVDT-DRIVE/actions/workflows/codeql.yml) · [Secret scans](https://github.com/avinashnewdev/OVDT-DRIVE/actions/workflows/secret-scan.yml) |
+| Report a problem | [GitHub Issues](https://github.com/avinashnewdev/OVDT-DRIVE/issues) |
 
 The browser preview is only a design preview. It cannot connect to Telegram. You need the Windows desktop app for Telegram and virtual-drive features.
 
