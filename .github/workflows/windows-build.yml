@@ -56,11 +56,36 @@ jobs:
           OVDT_TELEGRAM_API_ID: ${{ secrets.OVDT_TELEGRAM_API_ID }}
           OVDT_TELEGRAM_API_HASH: ${{ secrets.OVDT_TELEGRAM_API_HASH }}
         run: |
-          $config = @{ apiId = $null; apiHash = $null }
-          if (-not [string]::IsNullOrWhiteSpace($env:OVDT_TELEGRAM_API_ID) -and -not [string]::IsNullOrWhiteSpace($env:OVDT_TELEGRAM_API_HASH)) {
-            $config.apiId = [int]$env:OVDT_TELEGRAM_API_ID
-            $config.apiHash = $env:OVDT_TELEGRAM_API_HASH
+          if ([string]::IsNullOrWhiteSpace($env:OVDT_TELEGRAM_API_ID) -or [string]::IsNullOrWhiteSpace($env:OVDT_TELEGRAM_API_HASH)) {
+            throw "Telegram publisher configuration is missing. Set OVDT_TELEGRAM_API_ID and OVDT_TELEGRAM_API_HASH in GitHub Actions secrets; refusing to create a demo-only Windows installer."
           }
+          $apiId = 0
+          if (-not [int]::TryParse($env:OVDT_TELEGRAM_API_ID, [ref]$apiId) -or $apiId -le 0) {
+            throw "OVDT_TELEGRAM_API_ID must be a positive integer."
+          }
+          if ($env:OVDT_TELEGRAM_API_HASH -notmatch '^[a-fA-F0-9]{32}
+      - name: Build Windows installer and portable app
+        run: npm run build:win
+        env:
+          CSC_LINK: ${{ secrets.WINDOWS_CERTIFICATE }}
+          CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+      - name: Generate npm CycloneDX SBOM
+        run: npm sbom --sbom-format cyclonedx > release/npm-sbom.json
+      - name: Generate SHA-256 checksums
+        shell: pwsh
+        run: |
+          Get-ChildItem release -File | Get-FileHash -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $([System.IO.Path]::GetFileName($_.Path))" } | Set-Content release/SHA256SUMS.txt
+      - name: Upload Windows build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: OVDT-DRIVE-Windows
+          path: release/*
+          if-no-files-found: error
+          retention-days: 14
+) {
+            throw "OVDT_TELEGRAM_API_HASH must contain exactly 32 hexadecimal characters."
+          }
+          $config = @{ apiId = $apiId; apiHash = $env:OVDT_TELEGRAM_API_HASH }
           $config | ConvertTo-Json -Compress | Set-Content -NoNewline desktop/telegram-app-config.json
       - name: Build Windows installer and portable app
         run: npm run build:win
